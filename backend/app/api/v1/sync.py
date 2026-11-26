@@ -9,9 +9,10 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import and_, literal, or_, select, union_all
+from sqlalchemy import and_, inspect, literal, or_, select, union_all
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.api.deps import Principal, get_current_principal, verify_owned_reference
 from app.db.session import get_db
@@ -25,6 +26,7 @@ from app.models.asset import (
     VehicleDetails,
 )
 from app.models.attachment import Attachment
+from app.models.edit_stamp import accept_client_stamp
 from app.models.fuel_log import FuelLog
 from app.models.household import HouseholdMembership
 from app.models.maintenance_category import MaintenanceCategory
@@ -549,6 +551,20 @@ async def pull(
     )
 
 
+def _store_edit_stamp(row, change: SyncChangeIn) -> None:
+    """Keeps the stamp the device sent (Vikunja #198). With none, or one that isn't a
+    stamp, the column's onupdate/default makes one from the server's clock -- today's
+    behaviour, so an older app is no worse off. Deliberately not set to None here:
+    assigning the column at all would stop onupdate from firing."""
+    stamp = accept_client_stamp(change.edit_stamp)
+    if stamp is not None:
+        row.edit_stamp = stamp
+        # Even when it equals what's stored: an unchanged attribute is left out of the
+        # UPDATE, and onupdate would then replace the device's stamp with the server's.
+        if inspect(row).persistent:
+            flag_modified(row, "edit_stamp")
+
+
 async def _apply_change(
     db: AsyncSession,
     principal: Principal,
@@ -634,6 +650,7 @@ async def _apply_change(
                 existing.updated_by_device_id = device_id
                 existing.version += 1
                 existing.updated_at = utcnow()
+                _store_edit_stamp(existing, change)
                 await db.flush()
         except SQLAlchemyError:
             logger.exception(
@@ -650,6 +667,7 @@ async def _apply_change(
             status="accepted",
             new_version=existing.version,
             server_updated_at=existing.updated_at,
+            edit_stamp=existing.edit_stamp,
         )
 
     try:
@@ -784,6 +802,9 @@ async def _apply_change(
                     # Set from the authenticated principal just below instead,
                     # exactly like updated_by_device_id.
                     "updated_by_user_id",
+                    # Comes on the change envelope, not inside data (see
+                    # AttributedSyncData.edit_stamp), and is stored below.
+                    "edit_stamp",
                 }
             )
             if existing is None:
@@ -795,9 +816,11 @@ async def _apply_change(
                     version=1,
                     **base_data,
                 )
+                _store_edit_stamp(row, change)
                 db.add(row)
                 await db.flush()
                 new_version, server_updated_at = 1, row.updated_at
+                stored_stamp = row.edit_stamp
             else:
                 for field, value in base_data.items():
                     # Fields added after clients shipped: an older app
@@ -814,8 +837,10 @@ async def _apply_change(
                 existing.updated_by_user_id = principal.user_id
                 existing.version += 1
                 existing.updated_at = utcnow()
+                _store_edit_stamp(existing, change)
                 await db.flush()
                 new_version, server_updated_at = existing.version, existing.updated_at
+                stored_stamp = existing.edit_stamp
 
             if change.entity_type == "asset" and isinstance(parsed, AssetSyncData):
                 await _upsert_asset_details(
@@ -836,6 +861,7 @@ async def _apply_change(
         status="accepted",
         new_version=new_version,
         server_updated_at=server_updated_at,
+        edit_stamp=stored_stamp,
     )
 
 
