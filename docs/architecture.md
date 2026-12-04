@@ -20,6 +20,7 @@ Every syncable table shares a common **sync envelope** mixin so the sync protoco
 - `household_id` (UUID FK — tenant partition key present on every row)
 - `created_at`, `updated_at` (UTC timestamptz, server-stamped on write)
 - `updated_by_device_id` (FK → SyncDevice — used for LWW tie-breaking and to exclude sync "echoes" back to the originating device)
+- `updated_by_user_id` (who in the household last changed the row: server-set to the pushing account, never taken from `data`. One exception: a push change may carry `edited_by_user_id`, honoured only for a member of the same household, for an edit made on a phone without a server and relayed by a paired one — phone-to-phone sync. `updated_by_device_id` stays the relaying device. Capability `relayed_edit_attribution`; Vikunja #199)
 - `deleted_at` (nullable — **soft delete only**; hard deletes break sync tombstoning)
 - `version` (int, incremented on every write — drives optimistic-concurrency conflict *detection*; `edit_stamp` drives the *resolution* policy, with `updated_at` as the fallback)
 - `edit_stamp` (text, nullable — when and on which device the row was really edited: `<13-digit epoch ms>.<4-digit counter>.<device id>`, a hybrid logical clock that orders correctly as a plain string. Written by the device that made the edit and carried unchanged by every server and device after it; writes that bring none — the web app, older apps, imports — get one from the server's clock. Null only on rows last written before the column existed. Vikunja #198; `backend/app/models/edit_stamp.py`)
@@ -138,7 +139,8 @@ Request: {
   "changes": [
     { "entity_type": "maintenance_record", "id": "...", "base_version": 4,
       "data": { "...": "fields" }, "client_updated_at": "...",
-      "edit_stamp": "1764088098907.0000.<device id>" }
+      "edit_stamp": "1764088098907.0000.<device id>",
+      "edited_by_user_id": "<uuid, optional: a household member, for a relayed edit>" }
   ]
 }
 Response: {

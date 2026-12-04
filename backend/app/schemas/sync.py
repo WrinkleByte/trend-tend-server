@@ -73,7 +73,9 @@ class AttributedSyncData(BaseModel):
     client sends as the row's new field set, so a client could otherwise
     attribute its own edit to another household member. sync.py's
     _apply_change strips this field from the incoming payload and sets it from
-    the authenticated Principal instead — it is present here purely so
+    the authenticated Principal instead (or from the change envelope's
+    edited_by_user_id, a member of the same household: an edit relayed from a
+    phone without a server, Vikunja #199) — it is present here purely so
     _serialize_row includes it on pull, since that function derives the wire
     shape from these same schemas (the allowlist invariant in
     docs/development.md). Nested detail payloads (VehicleDetailsSyncData and
@@ -430,6 +432,12 @@ class SyncChangeIn(BaseModel):
     # unless malformed or far in the future. Absent from older apps; their edits get a
     # stamp from the server's clock, which is what they always got (Vikunja #198).
     edit_stamp: str | None = None
+    # Who in the household made this edit, when it isn't the pushing account: an edit
+    # made on a phone without a server and carried here by a paired phone
+    # (phone-to-phone sync, Vikunja #199). Honoured only for a member of the pushing
+    # household; otherwise the edit is credited to the pusher, as before. Absent from
+    # older apps, and only sent to a server that lists "relayed_edit_attribution".
+    edited_by_user_id: uuid.UUID | None = None
     # Soft-deletes push through the same endpoint as edits — `data` is
     # ignored entirely when this is true (deleting doesn't require valid
     # field values), matching pull's `deleted` flag on the way back down.

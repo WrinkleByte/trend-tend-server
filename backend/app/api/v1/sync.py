@@ -565,6 +565,29 @@ def _store_edit_stamp(row, change: SyncChangeIn) -> None:
             flag_modified(row, "edit_stamp")
 
 
+async def _credited_user(
+    db: AsyncSession, principal: Principal, change: SyncChangeIn
+) -> uuid.UUID:
+    """Who the edit is credited to (updated_by_user_id): the pushing account, unless the
+    change says another member of this household made it -- an edit made on a phone
+    without a server and relayed by this one (Vikunja #199). Anyone else is ignored
+    rather than rejected: attribution is a label, not access control, and refusing the
+    edit would only strand it on the phone. Same membership check as owner_user_id.
+    updated_by_device_id stays the pushing device, so the relay is still visible."""
+    claimed = change.edited_by_user_id
+    if claimed is None or claimed == principal.user_id:
+        return principal.user_id
+    is_member = (
+        await db.execute(
+            select(HouseholdMembership.id).where(
+                HouseholdMembership.user_id == claimed,
+                HouseholdMembership.household_id == principal.household_id,
+            )
+        )
+    ).scalar_one_or_none()
+    return claimed if is_member is not None else principal.user_id
+
+
 async def _apply_change(
     db: AsyncSession,
     principal: Principal,
@@ -771,6 +794,8 @@ async def _apply_change(
                 detail="Linked property not found",
             )
 
+    credited_user = await _credited_user(db, principal, change)
+
     try:
         # A SAVEPOINT per row, not one giant transaction — an error on one
         # row (e.g. a bad foreign key in its data) rolls back only that
@@ -812,7 +837,7 @@ async def _apply_change(
                     id=change.id,
                     household_id=principal.household_id,
                     updated_by_device_id=device_id,
-                    updated_by_user_id=principal.user_id,
+                    updated_by_user_id=credited_user,
                     version=1,
                     **base_data,
                 )
@@ -834,7 +859,7 @@ async def _apply_change(
                         continue
                     setattr(existing, field, value)
                 existing.updated_by_device_id = device_id
-                existing.updated_by_user_id = principal.user_id
+                existing.updated_by_user_id = credited_user
                 existing.version += 1
                 existing.updated_at = utcnow()
                 _store_edit_stamp(existing, change)
