@@ -858,6 +858,87 @@ async def test_push_accepts_an_owner_who_is_a_member(client, auth_headers):
     assert change["data"]["owner_user_id"] == bob_id
 
 
+async def test_a_relayed_edit_is_credited_to_the_member_who_made_it(client, auth_headers):
+    """Vikunja #199: Alice's paired phone carries an edit Bob made on a phone without a
+    server (phone-to-phone sync). edited_by_user_id credits Bob, on create and update;
+    the device is still Alice's, so the relay stays visible."""
+    await _join(client, auth_headers, "bob@example.com")
+    members = await _members(client, auth_headers)
+    bob_id = members["bob@example.com"]
+    alice_device = await _register_device(client, auth_headers, name="Alice's phone")
+    asset_id = str(uuid.uuid4())
+
+    def change(base_version, name):
+        return {
+            "id": asset_id,
+            "entity_type": "asset",
+            "base_version": base_version,
+            "client_updated_at": "2026-12-04T00:00:00Z",
+            "data": {"asset_type": "vehicle", "name": name},
+            "edited_by_user_id": bob_id,
+        }
+
+    for base, name in ((0, "Truck"), (1, "Blue Truck")):
+        push = await client.post(
+            "/api/v1/sync/push",
+            headers=auth_headers,
+            json={"device_id": alice_device, "changes": [change(base, name)]},
+        )
+        assert push.json()["results"][0]["status"] == "accepted"
+        reader = await _register_device(client, auth_headers, name=f"Reader {base}")
+        data = await _pulled_asset(client, auth_headers, reader, asset_id)
+        assert data["name"] == name
+        assert data["updated_by_user_id"] == bob_id
+        # Still Alice's device: her own pull skips it as her own change.
+        own = await client.post("/api/v1/sync/pull", headers=auth_headers, json={"device_id": alice_device})
+        assert asset_id not in [c["id"] for c in own.json()["changes"]]
+
+    meta = await client.get("/api/v1/meta")
+    assert "relayed_edit_attribution" in meta.json()["capabilities"]
+
+
+async def test_a_relayed_edit_from_outside_the_household_is_credited_to_the_pusher(client, auth_headers):
+    """Someone who isn't a member can't be credited: the edit still goes in, under the
+    pushing account, as it would without the field."""
+    outsider = await client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "outsider2@example.com",
+            "password": "a very good password",
+            "display_name": "Outsider",
+            "household_name": "Elsewhere",
+        },
+    )
+    outsider_headers = {"Authorization": f"Bearer {outsider.json()['access_token']}"}
+    outsider_id = (await _members(client, outsider_headers))["outsider2@example.com"]
+    my_id = next(iter((await _members(client, auth_headers)).values()))
+
+    device_id = await _register_device(client, auth_headers)
+    asset_id = str(uuid.uuid4())
+    for claimed in (outsider_id, str(uuid.uuid4())):
+        push = await client.post(
+            "/api/v1/sync/push",
+            headers=auth_headers,
+            json={
+                "device_id": device_id,
+                "changes": [
+                    {
+                        "id": asset_id if claimed == outsider_id else str(uuid.uuid4()),
+                        "entity_type": "asset",
+                        "base_version": 0,
+                        "client_updated_at": "2026-12-04T00:00:00Z",
+                        "data": {"asset_type": "vehicle", "name": "Mine"},
+                        "edited_by_user_id": claimed,
+                    }
+                ],
+            },
+        )
+        assert push.json()["results"][0]["status"] == "accepted"
+    reader = await _register_device(client, auth_headers, name="Reader")
+    data = await _pulled_asset(client, auth_headers, reader, asset_id)
+    assert data["updated_by_user_id"] == my_id
+
+
 async def _push_asset(client, auth_headers, device_id, asset_id, base_version, data):
     response = await client.post(
         "/api/v1/sync/push",

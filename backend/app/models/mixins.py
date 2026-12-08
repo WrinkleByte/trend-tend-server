@@ -4,9 +4,11 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer
+from sqlalchemy import DateTime, ForeignKey, Integer, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, declared_attr, mapped_column
+
+from app.models.edit_stamp import EDIT_STAMP_MAX_LENGTH, new_server_stamp
 
 
 def utcnow() -> datetime:
@@ -17,8 +19,10 @@ class SyncedEntityMixin:
     """Sync envelope shared by every entity that syncs to mobile/web clients.
 
     `version` drives optimistic-concurrency conflict *detection* (the client's
-    base_version vs. this row's current version); `updated_at` drives the
-    last-write-wins *resolution* policy. See docs/architecture.md Section 3.
+    base_version vs. this row's current version); `edit_stamp` drives the
+    last-write-wins *resolution* policy, with `updated_at` as the fallback for
+    rows stamped before edit stamps existed. `updated_at` stays what pull
+    cursors page on. See docs/architecture.md Section 3 and edit_stamp.py.
     Applied to Asset, MaintenanceRecord, MaintenanceSchedule, Attachment —
     entities that flow through the generic sync protocol. Household/User/
     memberships/invites/tokens are managed via dedicated endpoints instead.
@@ -60,3 +64,12 @@ class SyncedEntityMixin:
 
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+
+    # When and where this row was really edited (edit_stamp.py). Sync push stores the
+    # stamp the device sent; every other write -- the web app, an older phone, an
+    # import -- gets one from the server's clock here, because onupdate only fires
+    # when the UPDATE doesn't set the column itself. Nullable: rows from before the
+    # column existed have no answer, and clients fall back to updated_at for them.
+    edit_stamp: Mapped[str | None] = mapped_column(
+        String(EDIT_STAMP_MAX_LENGTH), default=new_server_stamp, onupdate=new_server_stamp, nullable=True
+    )

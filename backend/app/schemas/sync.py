@@ -7,7 +7,13 @@ from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
-from app.models.asset import AssetStatus, AssetType, EquipmentDetails, ServiceDefaults
+from app.models.asset import (
+    Asset,
+    AssetStatus,
+    AssetType,
+    EquipmentDetails,
+    ServiceDefaults,
+)
 from app.models.attachment import StorageBackendType
 from app.models.maintenance_schedule import IntervalType
 from app.models.sync_device import ConflictResolutionMode, Platform
@@ -67,7 +73,9 @@ class AttributedSyncData(BaseModel):
     client sends as the row's new field set, so a client could otherwise
     attribute its own edit to another household member. sync.py's
     _apply_change strips this field from the incoming payload and sets it from
-    the authenticated Principal instead — it is present here purely so
+    the authenticated Principal instead (or from the change envelope's
+    edited_by_user_id, a member of the same household: an edit relayed from a
+    phone without a server, Vikunja #199) — it is present here purely so
     _serialize_row includes it on pull, since that function derives the wire
     shape from these same schemas (the allowlist invariant in
     docs/development.md). Nested detail payloads (VehicleDetailsSyncData and
@@ -76,6 +84,12 @@ class AttributedSyncData(BaseModel):
     """
 
     updated_by_user_id: uuid.UUID | None = None
+    # Also outbound only, for the same reason: a device sends its stamp on the change
+    # envelope (SyncChangeIn.edit_stamp), and _apply_change strips this copy from `data`
+    # so the payload can't set it a second way. Pulled rows and conflict responses carry
+    # it here, so a client can compare it with its own (Vikunja #198). Null for rows
+    # last written before the column existed.
+    edit_stamp: str | None = None
 
 
 class VehicleDetailsSyncData(BaseModel):
@@ -353,6 +367,14 @@ def server_capabilities() -> list[str]:
         "fuel_reading_unit" in EquipmentDetails.__table__.columns
     ):
         capabilities.append("equipmentFuelReading")
+    # Edit stamps (Vikunja #198): accepted on push, stored, and sent back on pull and in
+    # conflicts. Until a client sees this tag it resolves conflicts by updated_at, as before.
+    if (
+        "edit_stamp" in SyncChangeIn.model_fields
+        and "edit_stamp" in AttributedSyncData.model_fields
+        and "edit_stamp" in Asset.__table__.columns
+    ):
+        capabilities.append("editStamps")
     return capabilities
 
 
@@ -406,6 +428,16 @@ class SyncChangeIn(BaseModel):
     base_version: int
     data: dict
     client_updated_at: datetime
+    # When and where the edit was really made (app/models/edit_stamp.py), stored as sent
+    # unless malformed or far in the future. Absent from older apps; their edits get a
+    # stamp from the server's clock, which is what they always got (Vikunja #198).
+    edit_stamp: str | None = None
+    # Who in the household made this edit, when it isn't the pushing account: an edit
+    # made on a phone without a server and carried here by a paired phone
+    # (phone-to-phone sync, Vikunja #199). Honoured only for a member of the pushing
+    # household; otherwise the edit is credited to the pusher, as before. Absent from
+    # older apps, and only sent to a server that lists "relayed_edit_attribution".
+    edited_by_user_id: uuid.UUID | None = None
     # Soft-deletes push through the same endpoint as edits — `data` is
     # ignored entirely when this is true (deleting doesn't require valid
     # field values), matching pull's `deleted` flag on the way back down.
@@ -439,6 +471,9 @@ class SyncPushResult(BaseModel):
     # rejection: the client keeps its local value instead of learning about the loss
     # later, on another device, where the field comes back empty.
     unsupported_fields: list[str] = []
+    # The stamp now stored for an accepted change (Vikunja #198): the one sent, or the
+    # server's own when none came or it was brought back from the future.
+    edit_stamp: str | None = None
 
 
 class SyncPushResponse(BaseModel):

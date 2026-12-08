@@ -35,4 +35,7 @@ CAPABILITIES: tuple[str, ...] = (
     "meta",
     # 1.4.0: GET/PATCH /users/me, so anyone can change their own display name.
     "profile_display_name",
+    # 1.7.0: sync push honours edited_by_user_id (a household member), so an edit
+    # relayed by another phone is credited to the person who made it (Vikunja #199).
+    "relayed_edit_attribution",
 )
