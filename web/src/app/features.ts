@@ -3,6 +3,7 @@
 
 import { assetsFeature } from "../features/assets/feature";
 import { dataFeature } from "../features/data/feature";
+import { helpFeature } from "../features/help/feature";
 import { homeFeature } from "../features/home/feature";
 import { householdFeature } from "../features/household/feature";
 import { settingsFeature } from "../features/settings/feature";
@@ -16,4 +17,5 @@ export const FEATURES: FeatureModule[] = [
   householdFeature,
   dataFeature,
   settingsFeature,
+  helpFeature,
 ];

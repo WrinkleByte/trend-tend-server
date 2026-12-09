@@ -1,0 +1,113 @@
+// SPDX-FileCopyrightText: 2026 WrinkleByte LLC
+// SPDX-License-Identifier: AGPL-3.0-only
+
+/** One release of the server, for Help & About's "What's new". */
+export interface Release {
+  version: string;
+  /** Published, yyyy-mm-dd. */
+  date: string;
+  /** The release notes' one-line summary. */
+  summary: string;
+}
+
+/**
+ * Newest first. Each version PR adds its line here, with the summary from its
+ * GitHub release (RELEASING.md step 2). changelog.test.ts fails while the top
+ * entry doesn't match the version in package.json, so it can't be forgotten.
+ */
+export const CHANGELOG: Release[] = [
+  {
+    version: "1.7.0",
+    date: "2026-12-08",
+    summary:
+      "Edits made on two devices now resolve by when they were really made, and the server supports phone-to-phone sync in the apps (experimental).",
+  },
+  {
+    version: "1.6.4",
+    date: "2026-12-08",
+    summary:
+      "A tidier household page on the web, and removing a member now asks first.",
+  },
+  {
+    version: "1.6.3",
+    date: "2026-11-23",
+    summary:
+      "Equipment can record an odometer instead of hours at a fill-up, equipment fill-ups are on the web, and the fill-up map puts each station's pin on the station.",
+  },
+  {
+    version: "1.6.2",
+    date: "2026-11-23",
+    summary:
+      "A household owner can delete a family member's revoked pairing code, and the pairing-code lists are tidier.",
+  },
+  {
+    version: "1.6.1",
+    date: "2026-11-23",
+    summary:
+      "Clearing a saved service spec works again from the current apps, and the web service form shows the equipment and home fields.",
+  },
+  {
+    version: "1.6.0",
+    date: "2026-11-22",
+    summary:
+      "Service Defaults for every asset, and brands that stick.",
+  },
+  {
+    version: "1.5.0",
+    date: "2026-11-19",
+    summary:
+      "Costs and fuel on the web, matching the apps.",
+  },
+  {
+    version: "1.4.2",
+    date: "2026-11-17",
+    summary:
+      "A clearer device list on the web Household page.",
+  },
+  {
+    version: "1.4.1",
+    date: "2026-11-17",
+    summary:
+      "An asset's details now always match its type when syncing, and valuables' details sync.",
+  },
+  {
+    version: "1.4.0",
+    date: "2026-11-15",
+    summary:
+      "See who you are in a household and change your own name, and a way for the apps to ask what this server supports.",
+  },
+  {
+    version: "1.3.0",
+    date: "2026-11-15",
+    summary:
+      "A new web app layout, and safer web sign-in.",
+  },
+  {
+    version: "1.2.0",
+    date: "2026-11-14",
+    summary:
+      "Family members on the mobile apps, and sale price for retired assets.",
+  },
+  {
+    version: "1.1.0",
+    date: "2026-11-12",
+    summary:
+      "One image for every install.",
+  },
+  {
+    version: "1.0.1",
+    date: "2026-11-11",
+    summary:
+      "An all-in-one image: PostgreSQL, the sync server and the web app in one container.",
+  },
+  {
+    version: "1.0.0",
+    date: "2026-11-04",
+    summary:
+      "First release: the self-hosted sync server and web app for Trend & Tend.",
+  },
+];
+
+export function releaseNotesUrl(version: string): string {
+  return `https://github.com/WrinkleByte/trend-tend-server/releases/tag/v${version}`;
+}
