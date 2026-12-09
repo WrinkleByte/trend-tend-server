@@ -17,6 +17,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    version: "1.8.0",
+    date: "2026-12-09",
+    summary:
+      "A Help & About page in the web app: this server's version, what's new, help links and the apps.",
+  },
+  {
     version: "1.7.0",
     date: "2026-12-08",
     summary:
