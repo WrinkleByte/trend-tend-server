@@ -7,7 +7,19 @@ path = [
     "**/*.md",
     "**/*.json",
     "web/public/**",
-    "web/src/assets/**",
+    "web/src/assets/*",
 ]
 SPDX-FileCopyrightText = "2026 WrinkleByte LLC"
 SPDX-License-Identifier = "AGPL-3.0-only"
+
+# The app store badges on the web app's Help & About page: Apple's and Google's
+# marketing artwork, used as their badge guidelines allow, not ours to license.
+[[annotations]]
+path = "web/src/assets/badges/app-store-badge.svg"
+SPDX-FileCopyrightText = "Apple Inc."
+SPDX-License-Identifier = "LicenseRef-StoreBadge"
+
+[[annotations]]
+path = "web/src/assets/badges/google-play-badge.png"
+SPDX-FileCopyrightText = "Google LLC"
+SPDX-License-Identifier = "LicenseRef-StoreBadge"

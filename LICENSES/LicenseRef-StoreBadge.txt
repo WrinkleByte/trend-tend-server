@@ -1,0 +1,9 @@
+The "Download on the App Store" badge is a trademark of Apple Inc., and the
+"Get it on Google Play" badge is a trademark of Google LLC. They are not
+covered by this project's license. They are used, unmodified, to link to
+Trend & Tend in those stores, as the badge guidelines of each company allow:
+
+  https://developer.apple.com/app-store/marketing/guidelines/
+  https://partnermarketinghub.withgoogle.com/brands/google-play/visual-identity/badge-guidelines/
+
+Do not reuse them for anything else without following those guidelines.

@@ -1,0 +1,97 @@
+/* SPDX-FileCopyrightText: 2026 WrinkleByte LLC
+ * SPDX-License-Identifier: AGPL-3.0-only */
+
+.help-page {
+  max-width: 760px;
+}
+
+/* Same badge sizes as wrinklebyte.com: Apple's SVG at 50 px; Google's PNG carries
+   its own padding, so it's drawn larger and pulled in to line up. */
+.help-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.store-badge {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+
+.store-badge img {
+  height: 50px;
+  width: auto;
+}
+
+.store-badge img.google-play {
+  height: 75px;
+  margin: -12.5px -9px;
+}
+
+.store-badge:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+
+.help-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.help-about {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 20px;
+  margin: 0 0 12px;
+}
+
+.help-about dt {
+  color: var(--text);
+}
+
+.help-about dd {
+  margin: 0;
+}
+
+.help-note {
+  color: var(--text);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.help-changelog {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.help-changelog li {
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+.help-changelog li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.help-release-head {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.help-release-head span {
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.help-changelog p {
+  margin: 6px 0;
+}

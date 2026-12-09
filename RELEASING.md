@@ -24,6 +24,12 @@ see [`docs/development.md`](docs/development.md) and the README's "CI" and
    - `.env.prod.example` (`# WRINKLEBYTE_VERSION=X.Y.Z`)
    - `README.md` (the "Pin a version tag (for example `:X.Y.Z`)" line)
 
+   In the same commit, add the release's line to the top of
+   `web/src/features/help/changelog.ts` (version, date, and the one-line
+   summary the GitHub release will open with). It's the web app's Help &
+   About "What's new", and `npm test` fails until the top entry matches the
+   version in `web/package.json`.
+
    Commit as `Version X.Y.Z`, open a pull request, merge it once CI passes.
 
 3. **Wait for CI on the merge commit** on `main` to pass.
