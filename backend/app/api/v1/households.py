@@ -100,7 +100,11 @@ async def update_household_settings(
     household = result.scalar_one()
 
     updates = payload.model_dump(exclude_none=True)
-    household.settings = {**household.settings, **updates}
+    settings = {**household.settings, **updates}
+    # An empty currency clears the household's (back to each phone's region).
+    if settings.get("currency") == "":
+        del settings["currency"]
+    household.settings = settings
     await db.commit()
     await db.refresh(household)
     return HouseholdResponse.model_validate(

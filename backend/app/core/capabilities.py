@@ -38,4 +38,8 @@ CAPABILITIES: tuple[str, ...] = (
     # 1.7.0: sync push honours edited_by_user_id (a household member), so an edit
     # relayed by another phone is credited to the person who made it (Vikunja #199).
     "relayed_edit_attribution",
+    # 1.9.0: household settings take "currency" (ISO 4217), the money shown on every
+    # member's phone unless the phone picks its own (Vikunja #203). An older server
+    # drops the key silently, so apps send it only when this is listed.
+    "household_currency",
 )
