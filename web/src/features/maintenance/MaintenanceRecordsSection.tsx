@@ -23,6 +23,7 @@ import { AttachmentsSection } from "../attachments/AttachmentsSection";
 import { PendingAttachmentPicker } from "../attachments/PendingAttachmentPicker";
 import { GridField } from "../../components/GridField";
 import { WHOLE_NUMBER_INPUT } from "../../components/wholeNumberInput";
+import { formatMoney } from "../../lib/format";
 import {
   BRAND,
   CAPACITY,
@@ -566,7 +567,7 @@ export function MaintenanceRecordsSection({ assetId, assetType }: { assetId: str
                     ? ` · ${assetType === "equipment" ? `${record.odometer_reading.toLocaleString()} hrs` : `at ${record.odometer_reading.toLocaleString()}`}`
                     : ""}
                 </span>
-                <span className="record-cost">{record.cost != null ? `$${record.cost}` : ""}</span>
+                <span className="record-cost">{record.cost != null ? formatMoney(record.cost) : ""}</span>
                 <div className="record-actions">
                   <button type="button" onClick={() => setExpandedId(expandedId === record.id ? null : record.id)}>
                     {expandedId === record.id ? "Hide photos" : "Photos"}

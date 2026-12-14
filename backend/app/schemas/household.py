@@ -4,7 +4,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.models.household import HouseholdRole, InviteStatus
 
@@ -47,6 +47,23 @@ class HouseholdSettingsUpdate(BaseModel):
     car_display_theme: str | None = None
     stylized_plate_enabled: bool | None = None
     unit_system: str | None = None
+    # The household's currency for showing money (capability "household_currency",
+    # Vikunja #203): an ISO 4217 code, stored upper-case. "" clears it, so each phone
+    # falls back to its own region's currency. Display only: amounts are never
+    # converted, and records keep their own currency field.
+    currency: str | None = None
+
+    @field_validator("currency")
+    @classmethod
+    def _iso_4217(cls, value: str | None) -> str | None:
+        if value is None or value == "":
+            return value
+        code = value.strip().upper()
+        if len(code) != 3 or not code.isascii() or not code.isalpha():
+            raise ValueError(
+                "currency must be a three-letter ISO 4217 code, like USD or EUR"
+            )
+        return code
 
 
 class MembershipResponse(BaseModel):

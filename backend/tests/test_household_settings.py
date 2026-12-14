@@ -84,3 +84,29 @@ async def test_non_owner_cannot_set_household_settings(client, auth_headers):
     # Owner's household settings are untouched by the rejected attempt.
     get_response = await client.get("/api/v1/households/me", headers=auth_headers)
     assert get_response.json()["settings"] == {}
+
+
+async def test_household_currency_is_stored_upper_case_and_can_be_cleared(client, auth_headers):
+    response = await client.patch("/api/v1/households/me/settings", headers=auth_headers, json={"currency": "eur", "unit_system": "metric"})
+    assert response.status_code == 200
+    assert response.json()["settings"]["currency"] == "EUR"
+
+    # Another setting alone leaves the currency as it was.
+    response = await client.patch("/api/v1/households/me/settings", headers=auth_headers, json={"stylized_plate_enabled": True})
+    assert response.json()["settings"]["currency"] == "EUR"
+
+    response = await client.patch("/api/v1/households/me/settings", headers=auth_headers, json={"currency": ""})
+    assert response.status_code == 200
+    assert "currency" not in response.json()["settings"]
+    assert response.json()["settings"]["unit_system"] == "metric"
+
+
+async def test_household_currency_must_be_an_iso_code(client, auth_headers):
+    for bad in ("EURO", "E1R", "€", "us"):
+        response = await client.patch("/api/v1/households/me/settings", headers=auth_headers, json={"currency": bad})
+        assert response.status_code == 422, bad
+
+
+async def test_meta_lists_household_currency(client):
+    response = await client.get("/api/v1/meta")
+    assert "household_currency" in response.json()["capabilities"]

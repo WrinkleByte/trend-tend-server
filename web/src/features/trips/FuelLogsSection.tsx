@@ -10,6 +10,7 @@ import { AttachmentsSection } from "../attachments/AttachmentsSection";
 import { PendingAttachmentPicker } from "../attachments/PendingAttachmentPicker";
 import { GridField } from "../../components/GridField";
 import { WHOLE_NUMBER_INPUT } from "../../components/wholeNumberInput";
+import { formatMoney } from "../../lib/format";
 import { fuelReadingIsHours, fuelReadingLabel, fuelTracksEconomy } from "./fuelReading";
 
 // Keeps the quick-add inline form to the fields people actually fill in at
@@ -226,7 +227,7 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
         {swipes.length > 1 && (
           <span className="fuel-swipe-total">
             = {totalGallons ?? "—"} gal
-            {totalCost ? ` · $${totalCost}` : ""}
+            {totalCost ? ` · ${formatMoney(totalCost)}` : ""}
           </span>
         )}
         <label className="check-label" style={{ marginBottom: 0 }}>
@@ -328,7 +329,7 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
                   {log.gas_brand ? ` • ${log.gas_brand}` : ""}
                   {log.location ? ` • ${log.location}` : ""}
                 </span>
-                <span className="record-cost">{log.total_cost != null ? `$${log.total_cost}` : ""}</span>
+                <span className="record-cost">{log.total_cost != null ? formatMoney(log.total_cost) : ""}</span>
                 <div className="record-actions">
                   <button type="button" onClick={() => setExpandedId(expandedId === log.id ? null : log.id)}>
                     {expandedId === log.id ? "Hide photos" : "Photos"}
