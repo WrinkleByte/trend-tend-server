@@ -7,6 +7,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { deleteAsset, getAsset, listAssets, updateAsset } from "../../api/assets";
 import { useHouseholdMembers } from "../household/useHouseholdMembers";
 import type { AssetCreateInput } from "../../api/types";
+import { formatMoney } from "../../lib/format";
 import { GridField } from "../../components/GridField";
 import { MaintenanceRecordsSection } from "../maintenance/MaintenanceRecordsSection";
 import { MaintenanceAlertsSection } from "../schedules/MaintenanceAlertsSection";
@@ -546,10 +547,7 @@ export function AssetDetailPage() {
                 <>
                   <dt>Purchase cost</dt>
                   <dd>
-                    ${Number(asset.purchase_cost).toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {formatMoney(asset.purchase_cost)}
                   </dd>
                 </>
               )}
@@ -557,10 +555,7 @@ export function AssetDetailPage() {
                 <>
                   <dt>Sold for</dt>
                   <dd>
-                    ${Number(asset.sale_price).toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
+                    {formatMoney(asset.sale_price)}
                     {asset.sale_date ? ` on ${asset.sale_date}` : ""}
                   </dd>
                 </>

@@ -9,7 +9,7 @@ import { getCurrentHousehold } from "../../api/households";
 import type { Asset, FuelLog } from "../../api/types";
 import { effectiveUnitSystem } from "../../lib/costs";
 import { fillUpPlaces, type FillUpPlace } from "../../lib/fillUpMap";
-import { formatDate } from "../../lib/format";
+import { formatDate, formatMoney } from "../../lib/format";
 
 const LITERS_PER_US_GALLON = 3.785411784;
 
@@ -52,7 +52,7 @@ export function FuelMap({ asset, logs }: { asset: Asset; logs: FuelLog[] }) {
 function price(perGallon: number | null, metric: boolean): string | null {
   if (perGallon == null) return null;
   const value = metric ? perGallon / LITERS_PER_US_GALLON : perGallon;
-  return `$${value.toFixed(2)}/${metric ? "L" : "gal"}`;
+  return `${formatMoney(value)}/${metric ? "L" : "gal"}`;
 }
 
 function LeafletMap({ places, metric }: { places: FillUpPlace[]; metric: boolean }) {

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { getCurrentHousehold } from "../../api/households";
+import { setMoneyCurrency } from "../../lib/format";
 import { FEATURES } from "../../app/features";
 import type { NavEntry } from "../../app/featureTypes";
 import { logout } from "../../api/client";
@@ -41,6 +42,9 @@ export function Layout() {
   // Ends the session on the server too, not just in this browser (#93).
   const clear = () => void logout();
   const { data: household } = useQuery({ queryKey: ["household"], queryFn: getCurrentHousehold });
+  // Money everywhere follows the household's currency (#203). Set during render, before
+  // the pages under <Outlet /> render with it.
+  setMoneyCurrency(household?.settings?.currency as string | undefined);
   const [showingMore, setShowingMore] = useState(false);
   const location = useLocation();
 

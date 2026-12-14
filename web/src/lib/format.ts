@@ -1,12 +1,21 @@
 // SPDX-FileCopyrightText: 2026 WrinkleByte LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
-/** "$1,234.50". Costs arrive from the API as decimal strings. */
+let moneyCurrency = "USD";
+
+/** The household's currency (ISO 4217, server setting "currency", #203), or USD when the
+ * household has none. Set by Layout whenever the household loads. Display only: amounts
+ * are never converted. */
+export function setMoneyCurrency(code: string | null | undefined): void {
+  moneyCurrency = typeof code === "string" && /^[A-Za-z]{3}$/.test(code) ? code.toUpperCase() : "USD";
+}
+
+/** "$1,234.50" (or "1.234,50 €" for a household in EUR). Costs arrive from the API as decimal strings. */
 export function formatMoney(value: number | string | null | undefined): string {
   const n = Number(value ?? 0);
   return (Number.isFinite(n) ? n : 0).toLocaleString(undefined, {
     style: "currency",
-    currency: "USD",
+    currency: moneyCurrency,
   });
 }
 
