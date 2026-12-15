@@ -32,6 +32,32 @@ The very first fill-up you ever log for a vehicle won't produce an MPG reading e
 
 From any vehicle's detail screen, you can view its MPG trend over time. Pick a time window (last 3 months, 6 months, 1 year, or all-time) to zoom in on recent trends or see the whole history at once. Only fill-ups that produced a real MPG reading (as described above) appear on the chart — partial fill-ups aren't separately plotted, since they don't have an MPG value of their own.
 
+## After you log a fill-up, and the trend on each one
+
+When you add a fill-up, the app shows a short summary that stays until you tap
+**OK**:
+
+- **This fill-up's fuel economy**, in your units (mpg, or km/L in metric; the
+  apps also offer UK mpg and L/100 km).
+- **Against your last fill-up**: the change, green with an up arrow when it's
+  better, red with a down arrow when it's worse, grey when it's within 2%
+  ("about the same").
+- **Against your recent average**: the same comparison with the average of up
+  to your last five readings, once there are at least two.
+
+Better always means more distance per fuel. In L/100 km that is the *smaller*
+number, so a drop there shows green.
+
+There's no reading to show after the first full fill-up (economy starts at the
+next one), after a partial fill-up (it counts toward the next full tank), or
+when the odometer or the amount of fuel is missing; the summary says which.
+Editing an existing fill-up doesn't show it.
+
+The fuel log also shows each fill-up's economy with its change from the one
+before, in the same colours. Nothing new is stored: it's worked out from the
+fill-ups you've logged, the same way as the chart, and the drop alerts below
+keep their own settings.
+
 ## Fuel economy drop alerts
 
 If you'd like, WrinkleByte can notify you when a new fill-up's calculated MPG drops significantly compared to your recent average — a real drop can be an early sign of something worth checking (tire pressure, an air filter, a developing mechanical issue).

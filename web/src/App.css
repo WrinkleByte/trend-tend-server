@@ -1672,3 +1672,53 @@ ul {
   /* Leaflet's panes use z-index up to 1000; keep them under the app's own overlays. */
   isolation: isolate;
 }
+
+/* The fill-up trend (Vikunja #210): each fill-up's economy under its cost, with
+   its change from the one before; and the dialog after adding one. */
+.record-economy {
+  display: block;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.fuel-trend {
+  margin-left: 6px;
+  font-weight: 600;
+}
+
+.fuel-trend-better {
+  color: #2e7d32;
+}
+
+.fuel-trend-worse {
+  color: #c62828;
+}
+
+.fuel-trend-same {
+  color: var(--text);
+}
+
+.fill-up-saved {
+  max-width: 420px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 20px 24px;
+}
+
+.fill-up-saved::backdrop {
+  background: rgba(15, 27, 45, 0.45);
+}
+
+.fill-up-saved h3 {
+  margin-top: 0;
+}
+
+.fill-up-saved-economy {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.fuel-trend-line {
+  margin: 8px 0;
+}
