@@ -17,6 +17,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    version: "1.9.0",
+    date: "2026-12-14",
+    summary:
+      "A currency for the whole household: owners set it in the apps, and the web app shows money in it.",
+  },
+  {
     version: "1.8.0",
     date: "2026-12-09",
     summary:
