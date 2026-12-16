@@ -1699,10 +1699,39 @@ ul {
 }
 
 .fill-up-saved {
-  max-width: 420px;
+  --fu-number: #0b2f6b;
+  --fu-green-bg: #e5f4ea;
+  --fu-green: #1f8a4c;
+  --fu-red: #c62828;
+  --fu-gold: linear-gradient(90deg, #fff4cc, #ffe08a, #fff4cc);
+  --fu-gold-ink: #6b4b00;
+  width: min(420px, calc(100vw - 32px));
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 20px 24px;
+  padding: 22px 24px;
+  text-align: center;
+  background: var(--bg);
+  color: var(--text);
+}
+
+:root[data-theme="dark"] .fill-up-saved {
+  --fu-number: #8fb4ff;
+  --fu-green-bg: #12321f;
+  --fu-green: #6fdc9a;
+  --fu-red: #ff8a80;
+  --fu-gold: linear-gradient(90deg, #3a2c00, #5a4300, #3a2c00);
+  --fu-gold-ink: #ffd666;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .fill-up-saved {
+    --fu-number: #8fb4ff;
+    --fu-green-bg: #12321f;
+    --fu-green: #6fdc9a;
+    --fu-red: #ff8a80;
+    --fu-gold: linear-gradient(90deg, #3a2c00, #5a4300, #3a2c00);
+    --fu-gold-ink: #ffd666;
+  }
 }
 
 .fill-up-saved::backdrop {
@@ -1713,12 +1742,80 @@ ul {
   margin-top: 0;
 }
 
+.fill-up-label {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
 .fill-up-saved-economy {
-  font-size: 18px;
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1;
+  margin: 0 0 14px;
+  color: var(--fu-number);
+}
+
+.fill-up-saved-economy small {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.fill-up-banner {
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 0 0 14px;
+  background: var(--bg-alt);
+}
+
+.fill-up-banner strong {
+  display: block;
+  font-size: 17px;
+}
+
+.fill-up-banner-improved {
+  background: var(--fu-green-bg);
+  color: var(--fu-green);
+}
+
+.fill-up-banner-personal_best {
+  background: var(--fu-gold);
+  color: var(--fu-gold-ink);
+}
+
+.fill-up-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 8px;
+  margin: 0 0 12px;
+}
+
+.fill-up-stats dt {
+  font-size: 13px;
+}
+
+.fill-up-stats dd {
+  margin: 0;
+  font-size: 20px;
   font-weight: 600;
   color: var(--text-h);
 }
 
-.fuel-trend-line {
-  margin: 8px 0;
+.fill-up-stats dd.fuel-trend-better {
+  color: var(--fu-green);
+}
+
+.fill-up-stats dd.fuel-trend-worse {
+  color: var(--fu-red);
+}
+
+.fill-up-streak {
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+
+.fill-up-saved .form-actions button {
+  width: 100%;
+  min-height: 44px;
 }

@@ -257,7 +257,7 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
         </button>
       </form>
       <PendingAttachmentPicker files={pendingFiles} onFilesChange={setPendingFiles} />
-      {savedFillUp && <FillUpSavedDialog saved={savedFillUp} units={units} onOk={() => setSavedFillUp(null)} />}
+      {savedFillUp && <FillUpSavedDialog saved={savedFillUp} units={units} assetName={asset.name} onOk={() => setSavedFillUp(null)} />}
 
       {isLoading && <p>Loading…</p>}
       <ul className="record-list">

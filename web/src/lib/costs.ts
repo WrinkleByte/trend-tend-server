@@ -241,6 +241,9 @@ export interface FuelLogLike {
   odometer_reading: number | null;
   gallons: number | string | null;
   is_fill_up: boolean;
+  /** For the fill-up scorecard (#210); optional so callers that only need economy can omit them. */
+  total_cost?: number | string | null;
+  cost_per_gallon?: number | string | null;
 }
 
 export interface MpgPoint {
@@ -380,6 +383,16 @@ export function runningCost(
 }
 
 /** Per mile to per kilometre, for metric display. */
+/** Whole miles to the display unit's distance. */
+export function distanceForDisplay(miles: number, system: UnitSystem): number {
+  return system === "metric" ? miles * KM_PER_MILE : miles;
+}
+
+/** A price per US gallon to the display unit's: per litre in metric. */
+export function pricePerVolumeForDisplay(perGallon: number, system: UnitSystem): number {
+  return system === "metric" ? perGallon / LITERS_PER_US_GALLON : perGallon;
+}
+
 export function perKilometre(perMile: number): number {
   return perMile / KM_PER_MILE;
 }

@@ -34,16 +34,27 @@ From any vehicle's detail screen, you can view its MPG trend over time. Pick a t
 
 ## After you log a fill-up, and the trend on each one
 
-When you add a fill-up, the app shows a short summary that stays until you tap
+When you add a fill-up, the app shows a scorecard that stays until you tap
 **OK**:
 
-- **This fill-up's fuel economy**, in your units (mpg, or km/L in metric; the
-  apps also offer UK mpg and L/100 km).
-- **Against your last fill-up**: the change, green with an up arrow when it's
-  better, red with a down arrow when it's worse, grey when it's within 2%
-  ("about the same").
-- **Against your recent average**: the same comparison with the average of up
-  to your last five readings, once there are at least two.
+- **This fill-up's fuel economy**, large, in your units (mpg, or km/L in
+  metric; the apps also offer UK mpg and L/100 km).
+- **A banner** when there's something to say: a green "You've improved!" when
+  it beats your last fill-up, and a gold "New personal best!" when it's the
+  best this vehicle has ever logged (once it has at least three readings).
+  A worse fill-up gets a calm note against your recent average, never a
+  scolding.
+- **Distance** since your last full tank, **cost per mile** (or km), the
+  **price per gallon** (or liter) against your last fill-up (green when
+  cheaper), and the economy **against your last fill-up** (green when better,
+  red when worse, grey within 2%).
+- **A streak** line, such as "3 better fill-ups in a row", from two in a row.
+
+On the phones, an improvement plays a short ding and a personal best a
+chime, with a light vibration. **Settings → Appearance** has a **Sounds**
+switch, and a **Fill-Up Summary** switch to turn the scorecard off; the
+phone's silent mode always wins. The web app shows the same scorecard without
+sound.
 
 Better always means more distance per fuel. In L/100 km that is the *smaller*
 number, so a drop there shows green.

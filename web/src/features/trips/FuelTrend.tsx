@@ -7,13 +7,18 @@
 
 import { useEffect, useRef } from "react";
 import { economyUnitLabel, type UnitSystem } from "../../lib/costs";
-import { signedChange, type EconomyComparison, type EconomyTrend, type FillUpSaved } from "../../lib/fuelTrend";
+import { formatMoney } from "../../lib/format";
+import {
+  signedChange,
+  type EconomyComparison,
+  type EconomyTrend,
+  type FillUpCelebration,
+  type FillUpSaved,
+  type FillUpScorecard,
+} from "../../lib/fuelTrend";
 
 const ARROW: Record<EconomyTrend, string> = { better: "▲", worse: "▼", same: "–" };
 const LABEL: Record<EconomyTrend, string> = { better: "Better", worse: "Worse", same: "About the same" };
-
-const economy = (value: number, units: UnitSystem) =>
-  `${value.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${economyUnitLabel(units)}`;
 
 /** An arrow and the change, coloured: green better, red worse, grey about the same. */
 export function TrendChip({ comparison, units }: { comparison: EconomyComparison; units: UnitSystem }) {
@@ -27,53 +32,129 @@ export function TrendChip({ comparison, units }: { comparison: EconomyComparison
   );
 }
 
-function Line({ comparison, units, children }: { comparison: EconomyComparison; units: UnitSystem; children: string }) {
+const BANNER: Record<Exclude<FillUpCelebration, "none">, { title: string; symbol: string }> = {
+  personal_best: { title: "New personal best!", symbol: "🏆 " },
+  improved: { title: "You've improved!", symbol: "★ " },
+  same: { title: "About the same as last time", symbol: "" },
+  worse: { title: "Every tank is different", symbol: "" },
+};
+
+const withUnit = (c: EconomyComparison | null, units: UnitSystem) =>
+  c ? `${signedChange(c.change)} ${economyUnitLabel(units)}` : null;
+
+function bannerDetail(
+  celebration: FillUpCelebration,
+  assetName: string,
+  vsLast: string | null,
+  vsAverage: string | null,
+): string | null {
+  switch (celebration) {
+    case "personal_best":
+      return `Your best ever for ${assetName}`;
+    case "improved":
+      return vsLast && `${vsLast} over your last fill-up`;
+    case "same":
+      return vsLast && `${vsLast} against your last fill-up`;
+    case "worse":
+      return vsAverage ? `${vsAverage} against your recent average` : vsLast && `${vsLast} against your last fill-up`;
+    default:
+      return null;
+  }
+}
+
+function Scorecard({ card, saved, units, assetName }: { card: FillUpScorecard; saved: FillUpSaved; units: UnitSystem; assetName: string }) {
+  const feedback = saved.feedback!;
+  const metric = units === "metric";
+  const vsLast = withUnit(feedback.vsPrevious, units);
+  const cells: { label: string; value: string; tone?: EconomyTrend }[] = [
+    { label: "Distance", value: `${Math.round(card.distance).toLocaleString()} ${metric ? "km" : "mi"}` },
+  ];
+  if (card.costPerDistance != null) cells.push({ label: metric ? "Cost per km" : "Cost per mile", value: formatMoney(card.costPerDistance) });
+  if (card.priceChange != null) {
+    const flat = Math.abs(card.priceChange) < 0.005;
+    cells.push({
+      label: metric ? "Price per liter" : "Price per gallon",
+      value: flat ? formatMoney(0) : `${card.priceChange > 0 ? "+" : "−"}${formatMoney(Math.abs(card.priceChange))}`,
+      // Cheaper is the good direction for a price.
+      tone: flat ? undefined : card.priceChange < 0 ? "better" : "worse",
+    });
+  }
+  if (feedback.vsPrevious && vsLast) cells.push({ label: "vs last fill-up", value: vsLast, tone: feedback.vsPrevious.trend });
+  const banner = card.celebration === "none" ? null : BANNER[card.celebration];
+  const detail = bannerDetail(card.celebration, assetName, vsLast, withUnit(feedback.vsRecentAverage, units));
   return (
-    <p className={`fuel-trend-line fuel-trend-${comparison.trend}`}>
-      <span aria-hidden="true">{ARROW[comparison.trend]} </span>
-      <span className="visually-hidden">{LABEL[comparison.trend]}: </span>
-      <strong>
-        {signedChange(comparison.change)} {economyUnitLabel(units)}
-      </strong>{" "}
-      {children} ({economy(comparison.baseline, units)})
-    </p>
+    <>
+      {banner && (
+        <div className={`fill-up-banner fill-up-banner-${card.celebration}`}>
+          <strong>
+            <span aria-hidden="true">{banner.symbol}</span>
+            {banner.title}
+          </strong>
+          {detail && <div>{detail}</div>}
+        </div>
+      )}
+      <dl className="fill-up-stats">
+        {cells.map((c) => (
+          <div key={c.label}>
+            <dt>{c.label}</dt>
+            <dd className={c.tone ? `fuel-trend-${c.tone}` : undefined}>{c.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {card.streak >= 2 && <p className="fill-up-streak">{card.streak} better fill-ups in a row</p>}
+    </>
   );
 }
 
-/** After adding a fill-up: stays until OK (the owner's call, #210). Escape counts as OK. */
-export function FillUpSavedDialog({ saved, units, onOk }: { saved: FillUpSaved; units: UnitSystem; onOk: () => void }) {
+/** After adding a fill-up: a scorecard that stays until OK (the owner's call, #210), as on the
+ * phones: the economy large, then distance, cost per mile, the price and economy against the last
+ * fill-up, and a banner that cheers an improvement or a personal best. No sound on the web.
+ * Escape counts as OK. */
+export function FillUpSavedDialog({
+  saved,
+  units,
+  assetName,
+  onOk,
+}: {
+  saved: FillUpSaved;
+  units: UnitSystem;
+  assetName: string;
+  onOk: () => void;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
   const feedback = saved.feedback;
+  const best = saved.scorecard?.celebration === "personal_best";
   return (
-    <dialog ref={ref} className="fill-up-saved" aria-labelledby="fill-up-saved-title" onClose={onOk}>
-      <h3 id="fill-up-saved-title">Fill-up saved</h3>
+    <dialog ref={ref} className={`fill-up-saved${best ? " fill-up-best" : ""}`} aria-labelledby="fill-up-saved-title" onClose={onOk}>
       {saved.kind === "reading" && feedback ? (
         <>
-          <p className="fill-up-saved-economy">This fill-up: {economy(feedback.economy, units)}</p>
-          {feedback.vsPrevious && (
-            <Line comparison={feedback.vsPrevious} units={units}>
-              vs your last fill-up
-            </Line>
-          )}
-          {feedback.vsRecentAverage && (
-            <Line comparison={feedback.vsRecentAverage} units={units}>
-              {`vs your average over the last ${feedback.recentAverageCount} fill-ups`}
-            </Line>
+          <h3 id="fill-up-saved-title" className="fill-up-label">
+            This fill-up
+          </h3>
+          <p className="fill-up-saved-economy">
+            {feedback.economy.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+            <small> {economyUnitLabel(units)}</small>
+          </p>
+          {saved.scorecard && <Scorecard card={saved.scorecard} saved={saved} units={units} assetName={assetName} />}
+        </>
+      ) : (
+        <>
+          <h3 id="fill-up-saved-title">Fill-up saved</h3>
+          {saved.kind === "first_full" ? (
+            <p>Fuel economy is worked out from one full tank to the next, so it starts at your next full fill-up.</p>
+          ) : saved.kind === "partial" ? (
+            <p>A partial fill-up has no fuel economy of its own: it counts toward your next full tank.</p>
+          ) : (
+            <p>
+              No fuel economy for this fill-up: it needs the odometer and the amount of fuel, on this fill-up and the
+              ones since your last full tank.
+            </p>
           )}
         </>
-      ) : saved.kind === "first_full" ? (
-        <p>Fuel economy is worked out from one full tank to the next, so it starts at your next full fill-up.</p>
-      ) : saved.kind === "partial" ? (
-        <p>A partial fill-up has no fuel economy of its own: it counts toward your next full tank.</p>
-      ) : (
-        <p>
-          No fuel economy for this fill-up: it needs the odometer and the amount of fuel, on this fill-up and the ones
-          since your last full tank.
-        </p>
       )}
       <div className="form-actions">
         <button type="button" autoFocus onClick={() => ref.current?.close()}>
