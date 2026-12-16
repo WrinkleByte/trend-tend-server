@@ -6,7 +6,14 @@
 // FuelEconomyTrend, on the same mpgSeries, so the web shows the numbers they do
 // (fuelTrend.test.ts runs their test fixture).
 
-import { economyForDisplay, mpgSeries, type FuelLogLike, type UnitSystem } from "./costs.ts";
+import {
+  distanceForDisplay,
+  economyForDisplay,
+  mpgSeries,
+  pricePerVolumeForDisplay,
+  type FuelLogLike,
+  type UnitSystem,
+} from "./costs.ts";
 
 export type EconomyTrend = "better" | "worse" | "same";
 
@@ -29,15 +36,32 @@ export interface FuelEconomyFeedback {
 
 export type FillUpSavedKind = "reading" | "first_full" | "partial" | "no_reading";
 
+/** How a new reading is greeted: a cheer for an improvement or a personal best, never a scolding. */
+export type FillUpCelebration = "personal_best" | "improved" | "same" | "worse" | "none";
+
+/** The scorecard under a new reading, in the display units. Null fields are unknown and not shown.
+ * `priceChange` is this fill-up's price per gallon or litre minus the last earlier one's (negative is
+ * cheaper); `streak` counts the fill-ups in a row, ending here, that beat the one before them. */
+export interface FillUpScorecard {
+  distance: number;
+  costPerDistance: number | null;
+  priceChange: number | null;
+  streak: number;
+  celebration: FillUpCelebration;
+}
+
 export interface FillUpSaved {
   kind: FillUpSavedKind;
   feedback: FuelEconomyFeedback | null;
+  scorecard?: FillUpScorecard | null;
 }
 
 /** A change smaller than this share of the baseline reads as "about the same". */
 export const SAME_BAND = 0.02;
 /** How many earlier readings the recent average covers (the drop alert's trailing window). */
 export const AVERAGE_WINDOW = 5;
+/** A personal best needs this many readings, this one included. */
+export const BEST_MIN_READINGS = 3;
 
 /** currentMpg against baselineMpg (US mpg, as stored), shown in `system`'s unit. */
 export function compareEconomy(currentMpg: number, baselineMpg: number, system: UnitSystem): EconomyComparison {
@@ -75,7 +99,7 @@ export function afterSave(logs: FuelLogLike[], savedLogId: string, system: UnitS
   const saved = logs.find((l) => l.id === savedLogId);
   if (!saved) return null;
   const feedback = fuelTrends(logs, system).get(savedLogId);
-  if (feedback) return { kind: "reading", feedback };
+  if (feedback) return { kind: "reading", feedback, scorecard: scorecard(logs, saved, feedback, system) };
   if (!saved.is_fill_up) return { kind: "partial", feedback: null };
   if (saved.odometer_reading == null) return { kind: "no_reading", feedback: null };
   const earlierFull = logs.some(
@@ -87,6 +111,60 @@ export function afterSave(logs: FuelLogLike[], savedLogId: string, system: UnitS
         (l.performed_at === saved.performed_at && l.odometer_reading < saved.odometer_reading!)),
   );
   return { kind: earlierFull ? "no_reading" : "first_full", feedback: null };
+}
+
+const num = (v: number | string | null | undefined): number | null => {
+  if (v == null || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+/** The scorecard for `saved`, which has the reading `feedback` (the apps' FuelEconomyTrend.scorecard). */
+function scorecard(logs: FuelLogLike[], saved: FuelLogLike, feedback: FuelEconomyFeedback, system: UnitSystem): FillUpScorecard {
+  const sorted = logs
+    .filter((l) => l.odometer_reading != null)
+    .sort((a, b) =>
+      a.performed_at < b.performed_at ? -1 : a.performed_at > b.performed_at ? 1 : a.odometer_reading! - b.odometer_reading!,
+    );
+  const at = sorted.findIndex((l) => l.id === saved.id);
+  let previousFull = -1;
+  for (let k = at - 1; k >= 0; k--) {
+    if (sorted[k].is_fill_up) {
+      previousFull = k;
+      break;
+    }
+  }
+  const interval = previousFull < 0 ? [] : sorted.slice(previousFull + 1, at + 1);
+  const miles = (saved.odometer_reading ?? 0) - (previousFull >= 0 ? sorted[previousFull].odometer_reading! : 0);
+  const distance = distanceForDisplay(miles, system);
+  const costs = interval.map((l) => num(l.total_cost));
+  const cost = interval.length && costs.every((c) => c != null) ? costs.reduce((s, c) => s! + c!, 0)! : null;
+  const costPerDistance = cost != null && distance > 0 ? cost / distance : null;
+
+  const price = num(saved.cost_per_gallon);
+  let earlierPrice: number | null = null;
+  for (let k = at - 1; k >= 0 && earlierPrice == null; k--) earlierPrice = num(sorted[k].cost_per_gallon);
+  const priceChange =
+    price != null && earlierPrice != null
+      ? pricePerVolumeForDisplay(price, system) - pricePerVolumeForDisplay(earlierPrice, system)
+      : null;
+
+  const points = mpgSeries(logs);
+  const index = points.findIndex((p) => p.fuelLogId === saved.id);
+  let streak = 0;
+  for (let k = index; k > 0 && compareEconomy(points[k].mpg, points[k - 1].mpg, "imperial").trend === "better"; k--) streak++;
+  const others = points.filter((_, n) => n !== index);
+  const best = points.length >= BEST_MIN_READINGS && others.length > 0 && points[index].mpg > Math.max(...others.map((p) => p.mpg));
+  const celebration: FillUpCelebration = best
+    ? "personal_best"
+    : !feedback.vsPrevious
+      ? "none"
+      : feedback.vsPrevious.trend === "better"
+        ? "improved"
+        : feedback.vsPrevious.trend === "same"
+          ? "same"
+          : "worse";
+  return { distance, costPerDistance, priceChange, streak, celebration };
 }
 
 /** A change with its sign, to one decimal: "+1.8", "−2.4" (a true minus sign). */
