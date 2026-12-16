@@ -12,6 +12,10 @@ import { GridField } from "../../components/GridField";
 import { WHOLE_NUMBER_INPUT } from "../../components/wholeNumberInput";
 import { formatMoney } from "../../lib/format";
 import { fuelReadingIsHours, fuelReadingLabel, fuelTracksEconomy } from "./fuelReading";
+import { getCurrentHousehold } from "../../api/households";
+import { economyUnitLabel, effectiveUnitSystem } from "../../lib/costs";
+import { afterSave, fuelTrends, type FillUpSaved } from "../../lib/fuelTrend";
+import { FillUpSavedDialog, TrendChip } from "./FuelTrend";
 
 // Keeps the quick-add inline form to the fields people actually fill in at
 // the pump -- octane/cetane/gas_brand/location/additive/mpg/cost_per_gallon
@@ -33,6 +37,13 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
     queryKey: ["fuel-logs", assetId],
     queryFn: () => listFuelLogs(assetId),
   });
+  // Each fill-up's economy and its change from the one before (#210), in the
+  // asset's (else the household's) units, as the chart above shows them.
+  const { data: household } = useQuery({ queryKey: ["household"], queryFn: getCurrentHousehold });
+  const units = effectiveUnitSystem(asset.vehicle_details?.unit_system_override, household?.settings?.unit_system);
+  const trends = tracksEconomy && logs ? fuelTrends(logs, units) : null;
+  // After adding a fill-up, its economy and trend until OK (#210).
+  const [savedFillUp, setSavedFillUp] = useState<FillUpSaved | null>(null);
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [performedAt, setPerformedAt] = useState(() => new Date().toISOString().slice(0, 10));
@@ -153,6 +164,13 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
         );
       }
       queryClient.invalidateQueries({ queryKey: ["fuel-logs", assetId] });
+      if (tracksEconomy) {
+        // The list with the new fill-up in it, then what to say about it.
+        queryClient
+          .fetchQuery({ queryKey: ["fuel-logs", assetId], queryFn: () => listFuelLogs(assetId) })
+          .then((fresh) => setSavedFillUp(afterSave(fresh, log.id, units)))
+          .catch(() => {});
+      }
     },
   });
 
@@ -239,6 +257,7 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
         </button>
       </form>
       <PendingAttachmentPicker files={pendingFiles} onFilesChange={setPendingFiles} />
+      {savedFillUp && <FillUpSavedDialog saved={savedFillUp} units={units} onOk={() => setSavedFillUp(null)} />}
 
       {isLoading && <p>Loading…</p>}
       <ul className="record-list">
@@ -329,7 +348,21 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
                   {log.gas_brand ? ` • ${log.gas_brand}` : ""}
                   {log.location ? ` • ${log.location}` : ""}
                 </span>
-                <span className="record-cost">{log.total_cost != null ? formatMoney(log.total_cost) : ""}</span>
+                <span className="record-cost">
+                  {log.total_cost != null ? formatMoney(log.total_cost) : ""}
+                  {trends?.get(log.id) && (
+                    <span className="record-economy">
+                      {trends.get(log.id)!.economy.toLocaleString(undefined, {
+                        minimumFractionDigits: 1,
+                        maximumFractionDigits: 1,
+                      })}{" "}
+                      {economyUnitLabel(units)}
+                      {trends.get(log.id)!.vsPrevious && (
+                        <TrendChip comparison={trends.get(log.id)!.vsPrevious!} units={units} />
+                      )}
+                    </span>
+                  )}
+                </span>
                 <div className="record-actions">
                   <button type="button" onClick={() => setExpandedId(expandedId === log.id ? null : log.id)}>
                     {expandedId === log.id ? "Hide photos" : "Photos"}
