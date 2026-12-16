@@ -17,6 +17,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    version: "1.10.0",
+    date: "2026-12-16",
+    summary:
+      "Fuel logs show each fill-up's economy and how it compares with the last, and adding a fill-up shows a scorecard: distance, cost per mile, the change from last time, and a cheer for a new best.",
+  },
+  {
     version: "1.9.0",
     date: "2026-12-14",
     summary:
