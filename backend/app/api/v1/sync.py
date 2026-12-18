@@ -832,6 +832,10 @@ async def _apply_change(
                     "edit_stamp",
                 }
             )
+            # An app that predates attachment_sync_choice pushes whole rows without
+            # sync_to_devices; leave the stored choice alone rather than reset it.
+            if base_data.get("sync_to_devices", False) is None:
+                base_data.pop("sync_to_devices")
             if existing is None:
                 row = config.model(
                     id=change.id,

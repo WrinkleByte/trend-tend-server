@@ -4,7 +4,7 @@
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import BigInteger, DateTime, String
+from sqlalchemy import BigInteger, Boolean, DateTime, String, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -34,3 +34,7 @@ class Attachment(SyncedEntityMixin, Base):
     sha256: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     thumbnail_storage_key: Mapped[str | None] = mapped_column(String(500), nullable=True)
     captured_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # False: the file stays where it was added and nowhere else (owner, 2026-12-18:
+    # some PDFs are enormous). On the server that means phones neither list nor
+    # download it; the web app still shows it. True for everything before this.
+    sync_to_devices: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())

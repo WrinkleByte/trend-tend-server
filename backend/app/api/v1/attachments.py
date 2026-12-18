@@ -18,7 +18,7 @@ from app.models.fuel_log import FuelLog, FuelLogAttachment
 from app.models.maintenance_record import MaintenanceRecord, RecordAttachment
 from app.models.mixins import utcnow
 from app.models.trip_log import TripLog, TripLogAttachment
-from app.schemas.attachment import AttachmentResponse
+from app.schemas.attachment import AttachmentResponse, AttachmentUpdate
 from app.storage.base import StorageBackend
 from app.storage.factory import get_storage_backend
 
@@ -171,6 +171,8 @@ async def upload_attachment(
     # record_id/fuel_log_id/trip_log_id above, just for assets.
     linked_asset_id: uuid.UUID | None = None,
     captured_at: datetime | None = None,
+    # False: keep the file on the server only; phones neither list nor download it.
+    sync_to_devices: bool = True,
     principal: Principal = Depends(get_current_principal),
     db: AsyncSession = Depends(get_db),
     storage: StorageBackend = Depends(get_storage_backend),
@@ -237,6 +239,7 @@ async def upload_attachment(
         storage_key=storage_key,
         sha256=hashlib.sha256(data).hexdigest(),
         captured_at=captured_at,
+        sync_to_devices=sync_to_devices,
     )
     db.add(attachment)
     await db.flush()
@@ -332,6 +335,28 @@ async def get_attachment(
     storage: StorageBackend = Depends(get_storage_backend),
 ) -> AttachmentResponse:
     attachment = await _get_owned_attachment(db, principal, attachment_id)
+    return _to_response(attachment, storage)
+
+
+@router.patch("/{attachment_id}", response_model=AttachmentResponse)
+async def update_attachment(
+    attachment_id: uuid.UUID,
+    payload: AttachmentUpdate,
+    principal: Principal = Depends(get_current_principal),
+    db: AsyncSession = Depends(get_db),
+    storage: StorageBackend = Depends(get_storage_backend),
+) -> AttachmentResponse:
+    """Whether phones get this file. Off keeps it on the server only (owner,
+    2026-12-18: some PDFs are enormous); phones drop it on their next sync."""
+    attachment = await _get_owned_attachment(db, principal, attachment_id)
+    if attachment.sync_to_devices != payload.sync_to_devices:
+        attachment.sync_to_devices = payload.sync_to_devices
+        attachment.updated_at = utcnow()
+        attachment.updated_by_device_id = principal.device_id
+        attachment.updated_by_user_id = principal.user_id
+        attachment.version += 1
+        await db.commit()
+        await db.refresh(attachment)
     return _to_response(attachment, storage)
 
 
