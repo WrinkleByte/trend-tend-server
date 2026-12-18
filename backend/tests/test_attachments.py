@@ -503,3 +503,47 @@ async def test_blob_whose_file_is_missing_is_404_not_500(client, auth_headers):
     blob = await client.get(f"/api/v1/attachments/{upload.json()['id']}/blob", headers=auth_headers)
     assert blob.status_code == 404
     assert blob.json()["detail"] == "Attachment file is missing"
+
+
+async def test_library_document_on_any_asset_type_round_trips_web_and_phones(client, auth_headers):
+    """An asset's Library (owner, 2026-12-17): manuals and receipts on every asset
+    type, not only valuables. The web app and the phones both use linked_asset_id
+    (the AssetAttachment table), so a document added on one shows on the other, and
+    a deletion reaches phones through sync as a deleted attachment."""
+    for asset_type in ("vehicle", "equipment", "property", "valuable"):
+        asset = await client.post(
+            "/api/v1/assets", headers=auth_headers, json={"asset_type": asset_type, "name": f"Library {asset_type}"}
+        )
+        asset_id = asset.json()["id"]
+
+        upload = await client.post(
+            "/api/v1/attachments",
+            headers=auth_headers,
+            params={"linked_asset_id": asset_id},
+            files={"file": ("owners-manual.pdf", b"%PDF-1.4 manual", "application/pdf")},
+        )
+        assert upload.status_code == 201, asset_type
+        doc_id = upload.json()["id"]
+
+        listed = await client.get("/api/v1/attachments", headers=auth_headers, params={"linked_asset_id": asset_id})
+        assert [a["id"] for a in listed.json()] == [doc_id], asset_type
+        blob = await client.get(f"/api/v1/attachments/{doc_id}/blob", headers=auth_headers)
+        assert blob.content == b"%PDF-1.4 manual"
+
+        # Not the profile photo: that is asset_id, a different slot.
+        asset_after = await client.get(f"/api/v1/assets/{asset_id}", headers=auth_headers)
+        assert asset_after.json().get("photo_attachment_id") is None
+
+        assert (await client.delete(f"/api/v1/attachments/{doc_id}", headers=auth_headers)).status_code == 204
+        listed = await client.get("/api/v1/attachments", headers=auth_headers, params={"linked_asset_id": asset_id})
+        assert listed.json() == [], asset_type
+
+        device = await client.post(
+            "/api/v1/sync/devices", headers=auth_headers, json={"platform": "android", "device_name": f"Phone {asset_type}"}
+        )
+        pull = await client.post(
+            "/api/v1/sync/pull", headers=auth_headers, json={"cursor": None, "device_id": device.json()["id"]}
+        )
+        change = next(c for c in pull.json()["changes"] if c["id"] == doc_id)
+        assert change["entity_type"] == "attachment"
+        assert change["deleted"] is True
