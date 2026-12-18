@@ -17,6 +17,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    version: "1.11.0",
+    date: "2026-12-18",
+    summary:
+      "Every vehicle, piece of equipment, home and valuable has a Library for its manuals, receipts and warranties, shared with your phones. Vehicles can log a fuel filter change.",
+  },
+  {
     version: "1.10.0",
     date: "2026-12-16",
     summary:
