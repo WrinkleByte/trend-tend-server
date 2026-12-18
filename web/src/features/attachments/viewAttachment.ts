@@ -72,6 +72,9 @@ export function fileSize(bytes: number | null | undefined): string {
  */
 export const LARGE_FILE_BYTES = 20 * 1024 * 1024;
 
+/** The server takes files up to this size (MAX_ATTACHMENT_BYTES in the API). */
+export const MAX_UPLOAD_BYTES = 150 * 1024 * 1024;
+
 export function isLargeFile(bytes: number | null | undefined): boolean {
   return (bytes ?? 0) > LARGE_FILE_BYTES;
 }

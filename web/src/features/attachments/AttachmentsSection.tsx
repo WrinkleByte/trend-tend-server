@@ -12,6 +12,7 @@ import {
 } from "../../api/attachments";
 import type { AttachmentEntityType } from "../../api/attachments";
 import type { Attachment } from "../../api/types";
+import { StatusMessage } from "../../components/StatusMessage";
 import { formatDate } from "../../lib/format";
 import {
   browseLibrary,
@@ -20,6 +21,7 @@ import {
   fileSize,
   isLargeFile,
   librarySummary,
+  MAX_UPLOAD_BYTES,
   viewableType,
 } from "./viewAttachment";
 import type { LibraryKind, LibrarySort } from "./viewAttachment";
@@ -65,11 +67,15 @@ export function AttachmentsSection({
   const inputRef = useRef<HTMLInputElement>(null);
   // Files over 20 MB wait here for a choice before uploading (list layout only).
   const [largeFiles, setLargeFiles] = useState<File[]>([]);
+  const [tooBig, setTooBig] = useState<File[]>([]);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<LibraryKind>("all");
   const [sort, setSort] = useState<LibrarySort>("newest");
 
-  function addFiles(files: File[]) {
+  function addFiles(picked: File[]) {
+    // The server turns away anything over 150 MB: say so rather than fail the upload.
+    setTooBig(picked.filter((f) => f.size > MAX_UPLOAD_BYTES));
+    const files = picked.filter((f) => f.size <= MAX_UPLOAD_BYTES);
     if (layout !== "list") {
       for (const file of files) uploadMutation.mutate({ file, syncToDevices: true });
       return;
@@ -103,6 +109,13 @@ export function AttachmentsSection({
           e.target.value = "";
         }}
       />
+      {tooBig.length > 0 && (
+        <StatusMessage variant="error">
+          {tooBig.map((f) => `"${f.name}" (${fileSize(f.size)})`).join(", ")}{" "}
+          {tooBig.length === 1 ? "is" : "are"} over the 150 MB a file can be, so{" "}
+          {tooBig.length === 1 ? "it wasn't" : "they weren't"} added.
+        </StatusMessage>
+      )}
       {largeFiles.length > 0 && (
         <div className="large-file-prompt" role="alertdialog" aria-labelledby="large-file-title">
           <p id="large-file-title">
