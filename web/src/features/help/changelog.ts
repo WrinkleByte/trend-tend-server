@@ -17,6 +17,11 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    version: "1.11.1",
+    date: "2026-12-18",
+    summary: "PDFs in a Library open in the browser instead of downloading as an unnamed file.",
+  },
+  {
     version: "1.11.0",
     date: "2026-12-18",
     summary:
