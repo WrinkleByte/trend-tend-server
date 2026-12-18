@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteAttachment, fetchAttachmentBlob, listAttachments, uploadAttachment } from "../../api/attachments";
 import type { AttachmentEntityType } from "../../api/attachments";
 import type { Attachment } from "../../api/types";
+import { downloadName, viewableType } from "./viewAttachment";
 
 export function AttachmentsSection({
   entityType,
@@ -94,10 +95,28 @@ function AttachmentThumbnail({ attachment, onDelete }: { attachment: Attachment;
   }, [blob]);
 
   async function handleView() {
+    // The API serves non-images as untyped downloads (see viewAttachment.ts),
+    // so a PDF has to be typed here, or the browser saves it as ".dms".
+    const type = viewableType(attachment.content_type);
+    // Opened before the fetch, while the click still counts as the user's own:
+    // Safari blocks a window.open that comes after an await.
+    const tab = type ? window.open("", "_blank") : null;
     // Already fetched for image thumbnails; a non-image (PDF) fetches on
     // click instead, since there's nothing to preview inline for it.
-    const viewBlob = blob ?? (await fetchAttachmentBlob(attachment.id));
-    window.open(URL.createObjectURL(viewBlob), "_blank");
+    const fetched = blob ?? (await fetchAttachmentBlob(attachment.id));
+    if (type) {
+      const url = URL.createObjectURL(new Blob([fetched], { type }));
+      if (tab) tab.location.href = url;
+      else window.open(url, "_blank");
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } else {
+      const url = URL.createObjectURL(fetched);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = downloadName(attachment.original_filename);
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    }
   }
 
   return (
