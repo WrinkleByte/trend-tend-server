@@ -63,3 +63,53 @@ export function fileSize(bytes: number | null | undefined): string {
   if (b < 1024 * 1024) return `${Math.round(b / 1024)} KB`;
   return `${(b / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+/**
+ * Above this, the app asks before sending a file to phones (owner, 2026-12-18). Phone
+ * photos run 5-12 MB and most owner's manuals under 15 MB, so 20 MB catches the big
+ * service manuals without nagging about everyday files; Apple Mail switches to Mail
+ * Drop at the same size.
+ */
+export const LARGE_FILE_BYTES = 20 * 1024 * 1024;
+
+export function isLargeFile(bytes: number | null | undefined): boolean {
+  return (bytes ?? 0) > LARGE_FILE_BYTES;
+}
+
+export type LibraryKind = "all" | "pdf" | "photo";
+export type LibrarySort = "newest" | "name" | "largest";
+
+interface LibraryFile {
+  original_filename: string;
+  content_type: string;
+  size_bytes: number;
+  created_at: string;
+}
+
+/** A Library's files narrowed by a search and a kind, in the chosen order. */
+export function browseLibrary<T extends LibraryFile>(
+  files: readonly T[],
+  { query = "", kind = "all", sort = "newest" }: { query?: string; kind?: LibraryKind; sort?: LibrarySort } = {},
+): T[] {
+  const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const shown = files.filter((file) => {
+    const type = (file.content_type ?? "").toLowerCase();
+    if (kind === "pdf" && !type.startsWith("application/pdf")) return false;
+    if (kind === "photo" && !type.startsWith("image/")) return false;
+    const name = (file.original_filename ?? "").toLocaleLowerCase();
+    return words.every((word) => name.includes(word));
+  });
+  const byName = (a: T, b: T) =>
+    (a.original_filename ?? "").localeCompare(b.original_filename ?? "", undefined, { numeric: true, sensitivity: "base" });
+  return shown.sort((a, b) => {
+    if (sort === "name") return byName(a, b);
+    if (sort === "largest") return b.size_bytes - a.size_bytes || byName(a, b);
+    return b.created_at.localeCompare(a.created_at) || byName(a, b);
+  });
+}
+
+/** "3 files · 41.2 MB" */
+export function librarySummary(files: readonly { size_bytes: number }[]): string {
+  const total = files.reduce((sum, file) => sum + Math.max(0, file.size_bytes ?? 0), 0);
+  return `${files.length} ${files.length === 1 ? "file" : "files"} · ${fileSize(total)}`;
+}

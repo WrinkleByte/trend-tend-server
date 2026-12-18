@@ -3,7 +3,16 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { downloadName, fileKind, fileSize, viewableType } from "./viewAttachment.ts";
+import {
+  LARGE_FILE_BYTES,
+  browseLibrary,
+  downloadName,
+  fileKind,
+  fileSize,
+  isLargeFile,
+  librarySummary,
+  viewableType,
+} from "./viewAttachment.ts";
 
 test("a PDF opens in the browser's viewer, typed as a PDF", () => {
   assert.equal(viewableType("application/pdf"), "application/pdf");
@@ -40,4 +49,53 @@ test("a file row shows its size the way people read it", () => {
   assert.equal(fileSize(812), "812 bytes");
   assert.equal(fileSize(276513), "270 KB");
   assert.equal(fileSize(4.2 * 1024 * 1024), "4.2 MB");
+});
+
+const files = [
+  { original_filename: "Owner's manual.pdf", content_type: "application/pdf", size_bytes: 8_000_000, created_at: "2026-12-01T00:00:00Z" },
+  { original_filename: "Service manual 2.pdf", content_type: "application/pdf", size_bytes: 90_000_000, created_at: "2026-12-10T00:00:00Z" },
+  { original_filename: "Service manual 10.pdf", content_type: "application/pdf", size_bytes: 40_000_000, created_at: "2026-12-05T00:00:00Z" },
+  { original_filename: "Tire receipt.jpg", content_type: "image/jpeg", size_bytes: 3_000_000, created_at: "2026-12-12T00:00:00Z" },
+];
+
+test("files over 20 MB count as large; everyday photos and manuals don't", () => {
+  assert.equal(LARGE_FILE_BYTES, 20 * 1024 * 1024);
+  assert.equal(isLargeFile(12 * 1024 * 1024), false);
+  assert.equal(isLargeFile(LARGE_FILE_BYTES), false);
+  assert.equal(isLargeFile(LARGE_FILE_BYTES + 1), true);
+  assert.equal(isLargeFile(undefined), false);
+});
+
+test("a Library lists newest first by default", () => {
+  assert.deepEqual(
+    browseLibrary(files).map((f) => f.original_filename),
+    ["Tire receipt.jpg", "Service manual 2.pdf", "Service manual 10.pdf", "Owner's manual.pdf"],
+  );
+});
+
+test("sorting by name puts 2 before 10, and by size largest first", () => {
+  assert.deepEqual(
+    browseLibrary(files, { sort: "name" }).map((f) => f.original_filename),
+    ["Owner's manual.pdf", "Service manual 2.pdf", "Service manual 10.pdf", "Tire receipt.jpg"],
+  );
+  assert.deepEqual(
+    browseLibrary(files, { sort: "largest" }).map((f) => f.size_bytes),
+    [90_000_000, 40_000_000, 8_000_000, 3_000_000],
+  );
+});
+
+test("search matches every word of the name, ignoring case; kind narrows to PDFs or photos", () => {
+  assert.deepEqual(
+    browseLibrary(files, { query: "SERVICE 10" }).map((f) => f.original_filename),
+    ["Service manual 10.pdf"],
+  );
+  assert.deepEqual(browseLibrary(files, { kind: "photo" }).map((f) => f.original_filename), ["Tire receipt.jpg"]);
+  assert.equal(browseLibrary(files, { kind: "pdf" }).length, 3);
+  assert.equal(files[0].original_filename, "Owner's manual.pdf", "the list it was given is left as it was");
+});
+
+test("a Library's summary counts its files and their size", () => {
+  assert.equal(librarySummary([]), "0 files · 0 bytes");
+  assert.equal(librarySummary([{ size_bytes: 1024 }]), "1 file · 1 KB");
+  assert.equal(librarySummary(files), "4 files · 134.5 MB");
 });
