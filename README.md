@@ -135,6 +135,19 @@ takes over the same database and attachments. The `trend-tend-api` and
   container: `docker exec -it trend-tend trend-tend-reset-password --list`,
   then `... trend-tend-reset-password user@example.com` (with Compose:
   `docker compose -f docker-compose.prod.yml exec server trend-tend-reset-password ...`).
+- **Backups (Docker Compose):** your data is the database **and** the
+  attachment files (photos, receipts, Library documents), which live in their
+  own volume. `scripts/backup.sh /path/to/backups` (run from the folder with
+  your compose file) writes both, checks the dump, and keeps the newest 14; it
+  suits a nightly cron job, and its header has an example. Keep the
+  destination on a different disk or machine. To restore, stop the server,
+  then load the database and the files:
+  ```sh
+  docker compose -f docker-compose.prod.yml stop server
+  docker compose -f docker-compose.prod.yml exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < BACKUP/database.dump
+  docker compose -f docker-compose.prod.yml run --rm -T --no-deps --entrypoint tar server -C /data -xf - < BACKUP/attachments.tar
+  docker compose -f docker-compose.prod.yml start server
+  ```
 
 **Releasing (maintainers):** bump the version in `backend/pyproject.toml`,
 `web/package.json` and the `WRINKLEBYTE_VERSION` default in

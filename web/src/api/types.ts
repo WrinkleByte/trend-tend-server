@@ -254,6 +254,8 @@ export interface Attachment {
   sha256: string;
   thumbnail_storage_key: string | null;
   captured_at: string | null;
+  /** False: kept on the server only; phones neither list nor download it. */
+  sync_to_devices: boolean;
   version: number;
   created_at: string;
   updated_at: string;

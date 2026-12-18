@@ -593,8 +593,9 @@ export function AssetDetailPage() {
             <AttachmentsSection
               entityType="asset"
               entityId={asset.id}
-              addButtonLabel="Add Document or Photo"
+              addButtonLabel="Add Documents or Photos"
               emptyLabel="Nothing in the library yet."
+              layout="list"
             />
           </section>
         )}

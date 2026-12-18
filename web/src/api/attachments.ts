@@ -28,10 +28,17 @@ export function uploadAttachment(
   entityType: AttachmentEntityType,
   entityId: string,
   file: File,
+  { syncToDevices = true }: { syncToDevices?: boolean } = {},
 ): Promise<Attachment> {
   const formData = new FormData();
   formData.append("file", file);
-  return apiUpload(`/attachments?${entityQueryParam(entityType)}=${entityId}`, formData);
+  const keepOffPhones = syncToDevices ? "" : "&sync_to_devices=false";
+  return apiUpload(`/attachments?${entityQueryParam(entityType)}=${entityId}${keepOffPhones}`, formData);
+}
+
+/** Whether phones get this file. Off keeps it on the server only. */
+export function setAttachmentSyncToDevices(id: string, syncToDevices: boolean): Promise<Attachment> {
+  return apiFetch(`/attachments/${id}`, { method: "PATCH", body: JSON.stringify({ sync_to_devices: syncToDevices }) });
 }
 
 export function getAttachment(id: string): Promise<Attachment> {

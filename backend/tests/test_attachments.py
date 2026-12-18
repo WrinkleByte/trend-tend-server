@@ -547,3 +547,96 @@ async def test_library_document_on_any_asset_type_round_trips_web_and_phones(cli
         change = next(c for c in pull.json()["changes"] if c["id"] == doc_id)
         assert change["entity_type"] == "attachment"
         assert change["deleted"] is True
+
+
+async def _register_device(client, auth_headers, name="Phone") -> str:
+    response = await client.post(
+        "/api/v1/sync/devices", headers=auth_headers, json={"platform": "ios", "device_name": name}
+    )
+    return response.json()["id"]
+
+
+async def test_a_file_can_stay_on_the_server_only(client, auth_headers):
+    """sync_to_devices (owner, 2026-12-18: some PDFs are enormous). Off: the web app
+    still lists it, and phones see it in sync as not for them, so they drop it."""
+    asset = await client.post("/api/v1/assets", headers=auth_headers, json={"asset_type": "vehicle", "name": "Truck"})
+    asset_id = asset.json()["id"]
+    upload = await client.post(
+        "/api/v1/attachments",
+        headers=auth_headers,
+        params={"linked_asset_id": asset_id, "sync_to_devices": "false"},
+        files={"file": ("service-manual.pdf", b"%PDF-1.4 big", "application/pdf")},
+    )
+    assert upload.status_code == 201
+    doc = upload.json()
+    assert doc["sync_to_devices"] is False
+
+    listed = await client.get("/api/v1/attachments", headers=auth_headers, params={"linked_asset_id": asset_id})
+    assert [(a["id"], a["sync_to_devices"]) for a in listed.json()] == [(doc["id"], False)]
+
+    device = await _register_device(client, auth_headers)
+    pull = await client.post("/api/v1/sync/pull", headers=auth_headers, json={"cursor": None, "device_id": device})
+    change = next(c for c in pull.json()["changes"] if c["id"] == doc["id"])
+    assert change["data"]["sync_to_devices"] is False
+
+    on = await client.patch(f"/api/v1/attachments/{doc['id']}", headers=auth_headers, json={"sync_to_devices": True})
+    assert on.status_code == 200
+    assert on.json()["sync_to_devices"] is True
+    assert on.json()["version"] == doc["version"] + 1
+
+    # Unchanged: no new version for phones to pull.
+    again = await client.patch(f"/api/v1/attachments/{doc['id']}", headers=auth_headers, json={"sync_to_devices": True})
+    assert again.json()["version"] == on.json()["version"]
+
+
+async def test_uploads_sync_to_phones_by_default(client, auth_headers):
+    asset = await client.post("/api/v1/assets", headers=auth_headers, json={"asset_type": "vehicle", "name": "Car"})
+    upload = await client.post(
+        "/api/v1/attachments",
+        headers=auth_headers,
+        params={"linked_asset_id": asset.json()["id"]},
+        files={"file": ("manual.pdf", b"%PDF-1.4", "application/pdf")},
+    )
+    assert upload.json()["sync_to_devices"] is True
+
+
+async def test_an_older_app_pushing_a_whole_row_keeps_the_choice(client, auth_headers):
+    asset = await client.post("/api/v1/assets", headers=auth_headers, json={"asset_type": "vehicle", "name": "Van"})
+    upload = await client.post(
+        "/api/v1/attachments",
+        headers=auth_headers,
+        params={"linked_asset_id": asset.json()["id"], "sync_to_devices": "false"},
+        files={"file": ("manual.pdf", b"%PDF-1.4", "application/pdf")},
+    )
+    doc = upload.json()
+    device = await _register_device(client, auth_headers, "Old phone")
+    pull = await client.post("/api/v1/sync/pull", headers=auth_headers, json={"cursor": None, "device_id": device})
+    data = dict(next(c for c in pull.json()["changes"] if c["id"] == doc["id"])["data"])
+    data.pop("sync_to_devices")
+    data.pop("updated_by_user_id", None)
+    data["original_filename"] = "renamed.pdf"
+    push = await client.post(
+        "/api/v1/sync/push",
+        headers=auth_headers,
+        json={
+            "device_id": device,
+            "changes": [
+                {
+                    "entity_type": "attachment",
+                    "id": doc["id"],
+                    "base_version": doc["version"],
+                    "client_updated_at": "2026-12-18T00:00:00Z",
+                    "data": data,
+                }
+            ],
+        },
+    )
+    assert push.status_code == 200, push.text
+    after = await client.get(f"/api/v1/attachments/{doc['id']}", headers=auth_headers)
+    assert after.json()["original_filename"] == "renamed.pdf"
+    assert after.json()["sync_to_devices"] is False
+
+
+async def test_meta_lists_attachment_sync_choice(client):
+    meta = await client.get("/api/v1/meta")
+    assert "attachment_sync_choice" in meta.json()["capabilities"]

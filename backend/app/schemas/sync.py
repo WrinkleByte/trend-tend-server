@@ -291,6 +291,9 @@ class AttachmentSyncData(AttributedSyncData):
     sha256: str
     thumbnail_storage_key: str | None = None
     captured_at: datetime | None = None
+    # Optional on push so an app that predates it (and pushes whole rows) can't
+    # switch a file back on by leaving it out; always present on pull.
+    sync_to_devices: bool | None = None
 
 
 class SyncPullRequest(BaseModel):

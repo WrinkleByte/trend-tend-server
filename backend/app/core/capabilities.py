@@ -42,4 +42,8 @@ CAPABILITIES: tuple[str, ...] = (
     # member's phone unless the phone picks its own (Vikunja #203). An older server
     # drops the key silently, so apps send it only when this is listed.
     "household_currency",
+    # 1.12.0: attachments carry sync_to_devices; POST /attachments takes it and
+    # PATCH /attachments/{id} changes it. False keeps a file on the server only:
+    # phones neither list nor download it.
+    "attachment_sync_choice",
 )

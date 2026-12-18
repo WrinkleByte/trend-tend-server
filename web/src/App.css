@@ -956,6 +956,162 @@ ul {
   margin-left: 4px;
 }
 
+.attachments-section-list {
+  padding: 0;
+  border-left: none;
+  margin-left: 0;
+}
+
+.attachment-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.attachment-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-alt);
+}
+
+.attachment-row-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.attachment-row-preview {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--border);
+}
+
+.attachment-row-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.attachment-row-badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.attachment-row-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.attachment-row-name {
+  font-weight: 600;
+  color: var(--text-h);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-row-meta {
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
+.attachment-row-remove {
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+
+.attachment-row-sync {
+  font-size: 0.8em;
+  color: var(--accent);
+}
+
+.attachment-row-sync.server-only {
+  color: inherit;
+  opacity: 0.75;
+}
+
+.attachment-row-sync-toggle {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.library-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+
+.library-toolbar input[type="search"] {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.library-summary {
+  margin: 4px 0 8px;
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
+.large-file-prompt {
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-bg);
+}
+
+.large-file-prompt p {
+  margin: 0 0 8px;
+}
+
+.large-file-prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .attachment-row {
+    flex-wrap: wrap;
+  }
+
+  .attachment-row-open {
+    flex-basis: 100%;
+  }
+
+  .attachment-row-sync-toggle {
+    margin-left: 8px;
+    margin-bottom: 8px;
+  }
+
+  .attachment-row-remove {
+    margin-bottom: 8px;
+  }
+}
+
 .attachment-thumbnail-strip {
   display: flex;
   flex-wrap: wrap;

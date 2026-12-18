@@ -19,9 +19,16 @@ class AttachmentResponse(BaseModel):
     sha256: str
     thumbnail_storage_key: str | None
     captured_at: datetime | None
+    sync_to_devices: bool = True
     version: int
     created_at: datetime
     updated_at: datetime
     url: str
 
     model_config = {"from_attributes": True}
+
+
+class AttachmentUpdate(BaseModel):
+    """PATCH /attachments/{id}: whether phones get this file (sync_to_devices)."""
+
+    sync_to_devices: bool
