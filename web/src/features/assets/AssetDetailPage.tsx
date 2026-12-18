@@ -168,7 +168,9 @@ export function AssetDetailPage() {
     ...(isVehicle ? [{ key: "trips", to: `${base}/trips`, label: "Trips" }] : []),
     { key: "costs", to: `${base}/costs`, label: "Costs" },
     { key: "reminders", to: `${base}/reminders`, label: "Reminders" },
-    ...(asset.asset_type === "valuable" ? [{ key: "documents", to: `${base}/documents`, label: "Documents" }] : []),
+    // Every asset's Library (owner, 2026-12-17): manuals, receipts, warranties.
+    // Was valuables-only as "Documents"; the path stays /documents for old links.
+    { key: "documents", to: `${base}/documents`, label: "Library" },
     { key: "details", to: `${base}/details`, label: "Details" },
   ];
   const activeTab = tab ?? "overview";
@@ -586,12 +588,13 @@ export function AssetDetailPage() {
         )}
         {activeTab === "documents" && (
           <section className="asset-detail-panel">
-            <h2>Documents &amp; Receipts</h2>
+            <h2>Library</h2>
+            <p className="field-hint">Manuals, receipts, warranties and other PDFs or photos for this item.</p>
             <AttachmentsSection
               entityType="asset"
               entityId={asset.id}
               addButtonLabel="Add Document or Photo"
-              emptyLabel="No documents or receipts attached."
+              emptyLabel="Nothing in the library yet."
             />
           </section>
         )}

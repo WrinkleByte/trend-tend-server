@@ -24,7 +24,7 @@ export const DUE_SOON_USAGE = 500;
 export const CUSTOM_CATEGORY_VALUE = "custom";
 
 export const VEHICLE_CATEGORIES = [
-  "oil_change", "tires", "alignment", "tpms_sensors", "brakes", "filters", "air_filter", "fluids",
+  "oil_change", "tires", "alignment", "tpms_sensors", "brakes", "filters", "air_filter", "fuel_filter", "fluids",
   "transmission_fluid", "coolant", "differential_front", "differential_rear",
   "battery", "inspection", "electrical", "engine", "title_and_registration",
   "general_service", "note", CUSTOM_CATEGORY_VALUE,
