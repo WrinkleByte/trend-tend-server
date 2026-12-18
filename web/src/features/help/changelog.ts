@@ -17,6 +17,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    version: "1.12.0",
+    date: "2026-12-18",
+    summary:
+      "Each Library is a file browser: search, PDFs or photos, sort, total size, and a choice per file of whether it goes to your phones. Files over 20 MB ask first.",
+  },
+  {
     version: "1.11.1",
     date: "2026-12-18",
     summary: "PDFs in a Library open in the browser instead of downloading as an unnamed file.",
