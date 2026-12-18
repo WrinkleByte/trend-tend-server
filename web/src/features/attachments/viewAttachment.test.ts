@@ -3,7 +3,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { downloadName, viewableType } from "./viewAttachment.ts";
+import { downloadName, fileKind, fileSize, viewableType } from "./viewAttachment.ts";
 
 test("a PDF opens in the browser's viewer, typed as a PDF", () => {
   assert.equal(viewableType("application/pdf"), "application/pdf");
@@ -27,4 +27,17 @@ test("a download keeps its own name", () => {
   assert.equal(downloadName("DODGE RAM PICKUP 1992-2005.pdf"), "DODGE RAM PICKUP 1992-2005.pdf");
   assert.equal(downloadName("../../etc/passwd"), ".._.._etc_passwd");
   assert.equal(downloadName(""), "attachment");
+});
+
+test("a file row names its type", () => {
+  assert.equal(fileKind("application/pdf", "manual.pdf"), "PDF");
+  assert.equal(fileKind("image/heic", "IMG_1.HEIC"), "HEIC");
+  assert.equal(fileKind("application/octet-stream", "wiring.dwg"), "DWG");
+  assert.equal(fileKind("", "no-extension"), "File");
+});
+
+test("a file row shows its size the way people read it", () => {
+  assert.equal(fileSize(812), "812 bytes");
+  assert.equal(fileSize(276513), "270 KB");
+  assert.equal(fileSize(4.2 * 1024 * 1024), "4.2 MB");
 });
