@@ -6,19 +6,15 @@ import { listAssets } from "./assets";
 import { listFuelLogs } from "./fuelLogs";
 import { listMaintenanceRecords } from "./maintenanceRecords";
 import { listMaintenanceSchedules } from "./maintenanceSchedules";
-import type { Asset, Attachment, FuelLog, MaintenanceRecord, MaintenanceSchedule } from "./types";
+import { listTripLogs } from "./tripLogs";
+import type { Asset, Attachment, FuelLog, MaintenanceRecord, MaintenanceSchedule, TripLog } from "./types";
+import {
+  collectAttachmentEntries,
+  type AttachmentExportEntry,
+  type AttachmentGroup,
+} from "../features/export/attachmentEntries";
 
-// Generalized discriminator matching mobile's AttachmentExportRow shape
-// (entity_type/entity_id) rather than a record_id/asset_id split — keeps
-// the two platforms' export/restore formats interchangeable. Web only
-// exports "maintenance_record" or "asset" attachments today — fuel_log/
-// trip_log attachments are now uploadable/viewable on web (see
-// AttachmentsSection), but wiring them into this backup/restore bundle is
-// a separate pass, not done here.
-export interface AttachmentExportEntry extends Attachment {
-  entity_type: 'maintenance_record' | 'asset';
-  entity_id: string;
-}
+export type { AttachmentExportEntry } from "../features/export/attachmentEntries";
 
 export interface ExportBundle {
   exported_at: string;
@@ -26,38 +22,48 @@ export interface ExportBundle {
   fuel_logs: FuelLog[];
   maintenance_records: MaintenanceRecord[];
   maintenance_schedules: MaintenanceSchedule[];
+  trip_logs: TripLog[];
   attachments: AttachmentExportEntry[];
 }
 
 export async function gatherExportData(): Promise<ExportBundle> {
-  const [assets, fuelLogs, maintenanceRecords, maintenanceSchedules] = await Promise.all([
+  const [assets, fuelLogs, maintenanceRecords, maintenanceSchedules, tripLogs] = await Promise.all([
     listAssets(),
     listFuelLogs(),
     listMaintenanceRecords(),
     listMaintenanceSchedules(),
+    listTripLogs(),
   ]);
 
-  // Attachments are only listable per record — there's no household-wide
-  // endpoint — so we fan out one request per maintenance record.
-  const attachmentLists = await Promise.all(
-    maintenanceRecords.map((record) =>
-      listAttachments("record", record.id).then((atts) =>
-        atts.map((attachment): AttachmentExportEntry => ({ ...attachment, entity_type: 'maintenance_record', entity_id: record.id })),
-      ),
-    ),
-  );
+  // Files are only listable per entity (there's no household-wide
+  // endpoint), so this asks once per record, fill-up, trip and asset. Every
+  // file the server holds is included, also ones kept off the phones: this
+  // backup is often the only copy outside the server.
+  const group = (entityType: AttachmentGroup["entityType"], entityId: string, attachments: Attachment[]) => ({
+    entityType,
+    entityId,
+    attachments,
+  });
+  const list = <T extends { id: string }>(
+    rows: T[],
+    apiType: Parameters<typeof listAttachments>[0],
+    entityType: AttachmentGroup["entityType"],
+  ) => Promise.all(rows.map((row) => listAttachments(apiType, row.id).then((atts) => group(entityType, row.id, atts))));
 
-  // Asset profile photos are a direct FK on the asset row, not a listable
-  // link — one GET /attachments/{id} per asset that actually has one.
-  const assetPhotoEntries = await Promise.all(
+  // Profile photos are a direct link on the asset row, not a listable one.
+  const photos = Promise.all(
     assets
       .filter((asset): asset is Asset & { photo_attachment_id: string } => asset.photo_attachment_id !== null)
-      .map((asset) =>
-        getAttachment(asset.photo_attachment_id).then(
-          (attachment): AttachmentExportEntry => ({ ...attachment, entity_type: 'asset', entity_id: asset.id }),
-        ),
-      ),
+      .map((asset) => getAttachment(asset.photo_attachment_id).then((att) => group("asset", asset.id, [att]))),
   );
+
+  const [photoGroups, libraryGroups, recordGroups, fuelGroups, tripGroups] = await Promise.all([
+    photos,
+    list(assets, "asset", "asset_document"),
+    list(maintenanceRecords, "record", "maintenance_record"),
+    list(fuelLogs, "fuel_log", "fuel_log"),
+    list(tripLogs, "trip_log", "trip_log"),
+  ]);
 
   return {
     exported_at: new Date().toISOString(),
@@ -65,7 +71,9 @@ export async function gatherExportData(): Promise<ExportBundle> {
     fuel_logs: fuelLogs,
     maintenance_records: maintenanceRecords,
     maintenance_schedules: maintenanceSchedules,
-    attachments: [...attachmentLists.flat(), ...assetPhotoEntries],
+    trip_logs: tripLogs,
+    // Photos first, so a photo the Library also lists stays a photo.
+    attachments: collectAttachmentEntries([...photoGroups, ...libraryGroups, ...recordGroups, ...fuelGroups, ...tripGroups]),
   };
 }
 

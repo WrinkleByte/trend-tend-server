@@ -62,6 +62,7 @@ export function ExportPage() {
           zip.file('fuel_logs.csv', toCSV(bundle.fuel_logs));
           zip.file('maintenance_records.csv', toCSV(bundle.maintenance_records));
           zip.file('maintenance_schedules.csv', toCSV(bundle.maintenance_schedules));
+          zip.file('trip_logs.csv', toCSV(bundle.trip_logs));
           zip.file('attachments.csv', toCSV(bundle.attachments));
         }
 
