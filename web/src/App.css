@@ -1975,3 +1975,48 @@ ul {
   width: 100%;
   min-height: 44px;
 }
+
+/* Locations: each property a heading, what's at it indented beneath, and the
+   properties inside it indented again (features/locations). */
+.location-branch {
+  margin-top: 16px;
+}
+
+.location-contents .location-branch {
+  margin-left: 20px;
+  padding-left: 14px;
+  border-left: 2px solid var(--border);
+}
+
+.location-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+
+.location-heading a {
+  color: var(--text-h);
+  text-decoration: none;
+}
+
+.location-heading a:hover {
+  text-decoration: underline;
+}
+
+.location-count {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: normal;
+}
+
+.location-empty {
+  color: var(--text);
+  margin: 4px 0 8px;
+}
+
+.locations-scope {
+  display: block;
+  margin: 12px 0 8px;
+}

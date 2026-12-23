@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { deleteAsset, getAsset, listAssets, updateAsset } from "../../api/assets";
 import { useHouseholdMembers } from "../household/useHouseholdMembers";
-import type { AssetCreateInput } from "../../api/types";
+import type { Asset, AssetCreateInput } from "../../api/types";
 import { formatMoney } from "../../lib/format";
 import { GridField } from "../../components/GridField";
 import { MaintenanceRecordsSection } from "../maintenance/MaintenanceRecordsSection";
@@ -26,6 +26,10 @@ import { AssetProfilePhoto } from "./AssetProfilePhoto";
 import { ASSET_TYPES, statusLabel } from "./assetTypes";
 import { WHOLE_NUMBER_INPUT } from "../../components/wholeNumberInput";
 import { locale, t } from "../../i18n/index.ts";
+import { tr } from "../../i18n/rich.tsx";
+import { buildLocationTree, findNode, locationOf, locationPath } from "../../lib/locations";
+import { LocationContents } from "../locations/LocationContents";
+import { LocationSelect } from "../locations/LocationSelect";
 
 export function AssetDetailPage() {
   const { id, tab } = useParams<{ id: string; tab?: string }>();
@@ -46,12 +50,8 @@ export function AssetDetailPage() {
     setMileageText(miles != null ? String(readingForDisplay(miles, units)) : "");
   }, [asset, units]);
 
-  // Only fetched for the "Located At" picker below -- a Valuable's optional
-  // link to a property/home_system asset.
+  // For the Location picker, and a property's "At this property" list.
   const { data: allAssets } = useQuery({ queryKey: ["assets"], queryFn: () => listAssets() });
-  const propertyAssets = (allAssets ?? []).filter(
-    (a) => a.asset_type === "property" || a.asset_type === "home_system",
-  );
 
   const { members, nameFor, pickerMembers, pickerLabel } = useHouseholdMembers();
   const [form, setForm] = useState<Partial<AssetCreateInput>>({});
@@ -65,6 +65,7 @@ export function AssetDetailPage() {
         // Only sent (and only editable) once the asset is retired.
         ...(asset.status !== "active" ? { sale_price: asset.sale_price, sale_date: asset.sale_date } : {}),
         owner_user_id: asset.owner_user_id ?? undefined,
+        location_asset_id: locationOf(asset),
         vehicle_details: asset.vehicle_details ? { ...asset.vehicle_details } : undefined,
         equipment_details: asset.equipment_details ? { ...asset.equipment_details } : undefined,
         property_details: asset.property_details ? { ...asset.property_details } : undefined,
@@ -221,6 +222,7 @@ export function AssetDetailPage() {
       {activeTab === "overview" && (
         <div className="asset-bottom">
           <AssetOverview asset={asset} />
+          {asset.asset_type === "property" && <AtThisProperty propertyId={asset.id} assets={allAssets ?? []} />}
           <section className="asset-detail-panel">
             <MaintenanceAlertsSection
               assetId={asset.id}
@@ -259,6 +261,21 @@ export function AssetDetailPage() {
                 </span>
               </div>
             )}
+            <div>
+              <label htmlFor="asset-location">{t("Location")}</label>
+              <LocationSelect
+                id="asset-location"
+                assets={allAssets ?? []}
+                asset={asset}
+                value={form.location_asset_id ?? null}
+                onChange={(location) => setForm({ ...form, location_asset_id: location })}
+              />
+              <span className="field-hint">
+                {asset.asset_type === "property"
+                  ? t("The property this one is part of, such as the house a shed belongs to.")
+                  : t("The property it's at. Every property is a location.")}
+              </span>
+            </div>
             <div className="field-full">
               <label>{t("Notes")}</label>
               <textarea
@@ -480,28 +497,6 @@ export function AssetDetailPage() {
                     setForm({ ...form, valuable_details: { ...form.valuable_details, purchase_location: v || null } })
                   }
                 />
-                <div className="field-full">
-                  <label>{t("Located at")}</label>
-                  <select
-                    value={form.valuable_details?.linked_property_asset_id ?? ""}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        valuable_details: {
-                          ...form.valuable_details,
-                          linked_property_asset_id: e.target.value || null,
-                        },
-                      })
-                    }
-                  >
-                    <option value="">{t("None")}</option>
-                    {propertyAssets.map((property) => (
-                      <option key={property.id} value={property.id}>
-                        {property.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
               </div>
             </>
           )}
@@ -637,5 +632,29 @@ export function AssetDetailPage() {
         )}
       </div>
     </div>
+  );
+}
+
+/** On a property's Overview: what's at it, and at each property inside it. */
+function AtThisProperty({ propertyId, assets }: { propertyId: string; assets: Asset[] }) {
+  const active = assets.filter((a) => a.status === "active");
+  const node = findNode(buildLocationTree(active).roots, propertyId);
+  if (!node) return null;
+  const parent = locationOf(node.property);
+  return (
+    <section className="asset-detail-panel">
+      <h2>{t("At this property")}</h2>
+      {parent && (
+        <p className="field-hint">
+          {tr("Part of {place}.", {
+            place: <Link to={`/assets/${parent}`}>{locationPath(active, parent)}</Link>,
+          })}
+        </p>
+      )}
+      <LocationContents assets={node.assets} inside={node.children} />
+      <p className="field-hint">
+        <Link to={`/locations?at=${propertyId}`}>{t("Show on the Locations page")}</Link>
+      </p>
+    </section>
   );
 }
