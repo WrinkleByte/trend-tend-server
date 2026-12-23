@@ -8,6 +8,8 @@ import { listMaintenanceRecords } from "../../api/maintenanceRecords";
 import type { Asset } from "../../api/types";
 import { formatDate, formatMoney } from "../../lib/format";
 import { useAssetCosts } from "./useAssetCosts";
+import { distanceLabel, readingForDisplay } from "../../lib/units";
+import { useUnitSystem } from "../units/useUnitSystem";
 
 /** The numbers at the top of an asset's Overview tab. Shares its queries
  * with the Service and Fuel tabs (same query keys), so switching tabs
@@ -28,6 +30,7 @@ export function AssetOverview({ asset }: { asset: Asset }) {
   const fuelTotal = (fuelLogs ?? []).reduce((sum, f) => sum + Number(f.total_cost ?? 0), 0);
   const lastService = (records ?? []).map((r) => r.performed_at).sort().at(-1);
   const mileage = asset.vehicle_details?.current_mileage;
+  const units = useUnitSystem(asset);
   const { ownership } = useAssetCosts(asset);
 
   return (
@@ -36,7 +39,7 @@ export function AssetOverview({ asset }: { asset: Asset }) {
         <div className="stat-tile">
           <span className="stat-label">Odometer</span>
           <span className="stat-value">
-            {mileage.toLocaleString()} <small>{asset.vehicle_details?.mileage_unit}</small>
+            {readingForDisplay(mileage, units).toLocaleString()} <small>{distanceLabel(units)}</small>
           </span>
         </div>
       )}

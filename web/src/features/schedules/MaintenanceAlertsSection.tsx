@@ -16,6 +16,7 @@ import {
 } from "./maintenanceAlerts";
 import type { MaintenanceRecord } from "../../api/types";
 import { WHOLE_NUMBER_INPUT } from "../../components/wholeNumberInput";
+import { distanceLabel, usageForDisplay, usageLabel, usageToStored, type UnitSystem } from "../../lib/units";
 
 type ExpandedMode = "perform" | "existing";
 
@@ -33,15 +34,17 @@ function bestGuessCategory(scheduleName: string, assetType: string): { category:
     : { category: CUSTOM_CATEGORY_VALUE, customCategory: scheduleName };
 }
 
-function dueText(alert: ScheduleAlert): string {
+function dueText(alert: ScheduleAlert, assetType: string, units: UnitSystem): string {
   const parts: string[] = [];
   if (alert.daysUntilDue != null) {
     const d = alert.daysUntilDue;
     parts.push(d < 0 ? `Overdue by ${-d} day${-d === 1 ? "" : "s"}` : d === 0 ? "Due today" : `Due in ${d} day${d === 1 ? "" : "s"}`);
   }
   if (alert.usageUntilDue != null) {
-    const u = alert.usageUntilDue;
-    parts.push(u < 0 ? `Overdue by ${-u} mi` : `Due in ${u} mi`);
+    // Stored in miles (hours for equipment); shown in the asset's units.
+    const u = usageForDisplay(alert.usageUntilDue, assetType, units);
+    const label = usageLabel(assetType, units);
+    parts.push(u < 0 ? `Overdue by ${(-u).toLocaleString()} ${label}` : `Due in ${u.toLocaleString()} ${label}`);
   }
   return parts.join(" · ");
 }
@@ -50,10 +53,12 @@ export function MaintenanceAlertsSection({
   assetId,
   assetType,
   currentUsage,
+  units,
 }: {
   assetId: string;
   assetType: string;
   currentUsage: number | null;
+  units: UnitSystem;
 }) {
   const queryClient = useQueryClient();
   const { data: schedules } = useQuery({
@@ -114,7 +119,7 @@ export function MaintenanceAlertsSection({
   const markPerformedMutation = useMutation({
     mutationFn: async (schedule: ScheduleAlert["schedule"]) => {
       const { category, customCategory } = bestGuessCategory(schedule.name, assetType);
-      const odometerReading = odometer ? Number(odometer) : null;
+      const odometerReading = odometer ? usageToStored(Number(odometer), assetType, units) : null;
       await createMaintenanceRecord({
         asset_id: assetId,
         performed_at: performedAt,
@@ -165,7 +170,7 @@ export function MaintenanceAlertsSection({
             <li key={schedule.id} className={alert.severity === "overdue" ? "overdue" : "due-soon"}>
               <div className="alert-row">
                 <span className="alert-name">{schedule.name}</span>
-                <span className="alert-due">{dueText(alert)}</span>
+                <span className="alert-due">{dueText(alert, assetType, units)}</span>
                 <span className="badge">{alert.severity === "overdue" ? "Overdue" : "Due soon"}</span>
                 <div className="alert-actions">
                   <button type="button" onClick={() => toggleExpand(schedule.id, "perform")}>
@@ -185,7 +190,7 @@ export function MaintenanceAlertsSection({
                   <input type="date" value={performedAt} onChange={(e) => setPerformedAt(e.target.value)} required />
                   <input
                     {...WHOLE_NUMBER_INPUT}
-                    placeholder="Odometer (optional)"
+                    placeholder={assetType === "equipment" ? "Hours (optional)" : `Odometer (${distanceLabel(units)}, optional)`}
                     value={odometer}
                     onChange={(e) => setOdometer(e.target.value)}
                   />

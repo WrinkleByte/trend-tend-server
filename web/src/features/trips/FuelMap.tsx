@@ -1,13 +1,12 @@
 // SPDX-FileCopyrightText: 2026 WrinkleByte LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useQuery } from "@tanstack/react-query";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
-import { getCurrentHousehold } from "../../api/households";
 import type { Asset, FuelLog } from "../../api/types";
-import { effectiveUnitSystem } from "../../lib/costs";
+import { usesLitres } from "../../lib/units";
+import { useUnitSystem } from "../units/useUnitSystem";
 import { fillUpPlaces, type FillUpPlace } from "../../lib/fillUpMap";
 import { formatDate, formatMoney } from "../../lib/format";
 
@@ -20,8 +19,8 @@ const LITERS_PER_US_GALLON = 3.785411784;
  * Tiles load from tile.openstreetmap.org (allowed in nginx.conf's CSP).
  */
 export function FuelMap({ asset, logs }: { asset: Asset; logs: FuelLog[] }) {
-  const { data: household } = useQuery({ queryKey: ["household"], queryFn: getCurrentHousehold });
-  const metric = effectiveUnitSystem(asset.vehicle_details?.unit_system_override, household?.settings?.unit_system) === "metric";
+  // Prices per litre wherever litres are (metric and the UK).
+  const metric = usesLitres(useUnitSystem(asset));
   const places = fillUpPlaces(
     logs.map((l) => ({
       performedAt: l.performed_at,

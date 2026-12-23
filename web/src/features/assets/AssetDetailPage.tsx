@@ -11,6 +11,8 @@ import { formatMoney } from "../../lib/format";
 import { GridField } from "../../components/GridField";
 import { MaintenanceRecordsSection } from "../maintenance/MaintenanceRecordsSection";
 import { MaintenanceAlertsSection } from "../schedules/MaintenanceAlertsSection";
+import { distanceLabel, distanceToMiles, readingForDisplay, storedUnlessUnchanged } from "../../lib/units";
+import { useUnitSystem } from "../units/useUnitSystem";
 import { SchedulesSection } from "../schedules/SchedulesSection";
 import { FuelLogsSection } from "../trips/FuelLogsSection";
 import { TripLogsSection } from "../trips/TripLogsSection";
@@ -34,6 +36,14 @@ export function AssetDetailPage() {
     queryFn: () => getAsset(id!),
     enabled: !!id,
   });
+  // Mileage is stored in miles and shown in the asset's units, as in the apps.
+  const units = useUnitSystem(asset);
+  const [mileageText, setMileageText] = useState("");
+  // Its own effect: the household's units can arrive after the asset does.
+  useEffect(() => {
+    const miles = asset?.vehicle_details?.current_mileage;
+    setMileageText(miles != null ? String(readingForDisplay(miles, units)) : "");
+  }, [asset, units]);
 
   // Only fetched for the "Located At" picker below -- a Valuable's optional
   // link to a property/home_system asset.
@@ -215,6 +225,7 @@ export function AssetDetailPage() {
               assetId={asset.id}
               assetType={asset.asset_type}
               currentUsage={asset.vehicle_details?.current_mileage ?? null}
+              units={units}
             />
           </section>
         </div>
@@ -334,24 +345,29 @@ export function AssetDetailPage() {
                     setForm({ ...form, vehicle_details: { ...form.vehicle_details, license_plate: v } })
                   }
                 />
+                {/* Its unit follows the asset's unit system; the old free-text "Mileage
+                    unit" field only relabelled the number, which is always stored in miles. */}
                 <GridField
-                  label="Current mileage"
+                  label={`Current mileage (${distanceLabel(units)})`}
                   {...WHOLE_NUMBER_INPUT}
-                  value={form.vehicle_details?.current_mileage ?? ""}
+                  value={mileageText}
                   placeholder="0"
-                  onChange={(v) =>
+                  onChange={(v) => {
+                    setMileageText(v);
+                    const shownAtStart =
+                      asset.vehicle_details?.current_mileage != null
+                        ? String(readingForDisplay(asset.vehicle_details.current_mileage, units))
+                        : "";
                     setForm({
                       ...form,
-                      vehicle_details: { ...form.vehicle_details, current_mileage: v ? Number(v) : null },
-                    })
-                  }
-                />
-                <GridField
-                  label="Mileage unit"
-                  value={form.vehicle_details?.mileage_unit ?? "mi"}
-                  onChange={(v) =>
-                    setForm({ ...form, vehicle_details: { ...form.vehicle_details, mileage_unit: v } })
-                  }
+                      vehicle_details: {
+                        ...form.vehicle_details,
+                        current_mileage: storedUnlessUnchanged(v, shownAtStart, asset.vehicle_details?.current_mileage ?? null, (n) =>
+                          distanceToMiles(n, units),
+                        ),
+                      },
+                    });
+                  }}
                 />
                 <GridField
                   label="Fuel type"
@@ -566,7 +582,7 @@ export function AssetDetailPage() {
                 <>
                   <dt>Mileage</dt>
                   <dd>
-                    {asset.vehicle_details.current_mileage.toLocaleString()} {asset.vehicle_details.mileage_unit}
+                    {readingForDisplay(asset.vehicle_details.current_mileage, units).toLocaleString()} {distanceLabel(units)}
                   </dd>
                 </>
               )}
@@ -578,12 +594,12 @@ export function AssetDetailPage() {
       <div className="asset-bottom">
         {activeTab === "service" && (
           <section className="asset-detail-panel">
-            <MaintenanceRecordsSection assetId={asset.id} assetType={asset.asset_type} />
+            <MaintenanceRecordsSection assetId={asset.id} assetType={asset.asset_type} units={units} />
           </section>
         )}
         {activeTab === "reminders" && (
           <section className="asset-detail-panel">
-            <SchedulesSection assetId={asset.id} assetType={asset.asset_type} />
+            <SchedulesSection assetId={asset.id} assetType={asset.asset_type} units={units} />
           </section>
         )}
         {activeTab === "documents" && (
@@ -601,7 +617,7 @@ export function AssetDetailPage() {
         )}
         {activeTab === "trips" && (
           <section className="asset-detail-panel">
-            <TripLogsSection assetId={asset.id} />
+            <TripLogsSection assetId={asset.id} units={units} />
           </section>
         )}
         {activeTab === "fuel" && (

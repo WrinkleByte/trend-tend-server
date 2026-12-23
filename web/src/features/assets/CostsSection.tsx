@@ -3,9 +3,9 @@
 
 import { useState } from "react";
 import type { Asset } from "../../api/types";
-import { useQuery } from "@tanstack/react-query";
-import { getCurrentHousehold } from "../../api/households";
-import { costTrend, effectiveUnitSystem, perKilometre, runningCost, todayIso, type CostTrend } from "../../lib/costs";
+import { costTrend, perKilometre, runningCost, todayIso, type CostTrend } from "../../lib/costs";
+import { usesKilometres } from "../../lib/units";
+import { useUnitSystem } from "../units/useUnitSystem";
 import { formatDate, formatMoney } from "../../lib/format";
 import { PERIODS, useAssetCosts, type PeriodKey } from "./useAssetCosts";
 import { fuelReadingCountsAsHours } from "../trips/fuelReading";
@@ -35,7 +35,7 @@ export function PeriodPicker({ value, onChange, label }: { value: PeriodKey; onC
 export function CostsSection({ asset }: { asset: Asset }) {
   const [period, setPeriod] = useState<PeriodKey>("1Y");
   const { tracksFuel, records, fuelLogs, loading, ownership } = useAssetCosts(asset);
-  const { data: household } = useQuery({ queryKey: ["household"], queryFn: getCurrentHousehold });
+  const units = useUnitSystem(asset);
   if (loading) return <p>Loading…</p>;
 
   // Vikunja #131: service + fuel per mile/km (vehicles) or per hour (equipment).
@@ -56,9 +56,8 @@ export function CostsSection({ asset }: { asset: Asset }) {
           isEquipment,
         )
       : null;
-  const metric =
-    !isEquipment &&
-    effectiveUnitSystem(asset.vehicle_details?.unit_system_override, household?.settings?.unit_system) === "metric";
+  // Per kilometre only where distances are in km (metric; the UK keeps miles).
+  const metric = !isEquipment && usesKilometres(units);
 
   const months = PERIODS.find((p) => p.key === period)!.months;
   const trend = costTrend(

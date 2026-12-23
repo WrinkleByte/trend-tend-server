@@ -12,8 +12,25 @@ import { GridField } from "../../components/GridField";
 import { WHOLE_NUMBER_INPUT } from "../../components/wholeNumberInput";
 import { formatMoney } from "../../lib/format";
 import { fuelReadingIsHours, fuelReadingLabel, fuelTracksEconomy } from "./fuelReading";
-import { getCurrentHousehold } from "../../api/households";
-import { economyUnitLabel, effectiveUnitSystem } from "../../lib/costs";
+import {
+  distanceLabel,
+  distanceToMiles,
+  economyLabelFor,
+  economyToMpg,
+  economyUnit,
+  economyUnitLabel,
+  economyInUnit,
+  fieldValue,
+  pricePerVolumeForDisplay,
+  pricePerVolumeToPerGallon,
+  readingForDisplay,
+  storedUnlessUnchanged,
+  volumeForDisplay,
+  volumeLabel,
+  volumeName,
+  volumeToGallons,
+} from "../../lib/units";
+import { useUnitSystem } from "../units/useUnitSystem";
 import { afterSave, fuelTrends, type FillUpSaved } from "../../lib/fuelTrend";
 import { FillUpSavedDialog, TrendChip } from "./FuelTrend";
 
@@ -39,8 +56,13 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
   });
   // Each fill-up's economy and its change from the one before (#210), in the
   // asset's (else the household's) units, as the chart above shows them.
-  const { data: household } = useQuery({ queryKey: ["household"], queryFn: getCurrentHousehold });
-  const units = effectiveUnitSystem(asset.vehicle_details?.unit_system_override, household?.settings?.unit_system);
+  const units = useUnitSystem(asset);
+  // Readings are stored in miles (or hours); shown and typed in the asset's units.
+  const readingShown = (miles: number) => (readingIsHours ? miles : readingForDisplay(miles, units));
+  const readingStored = (value: number) => (readingIsHours ? Math.round(value) : distanceToMiles(value, units));
+  const readingPlaceholder = readingIsHours ? readingLabel : `${readingLabel} (${distanceLabel(units)})`;
+  const volume = volumeName(units);
+  const perVolume = `Cost per ${volumeLabel(units) === "L" ? "litre" : "gallon"}`;
   const trends = tracksEconomy && logs ? fuelTrends(logs, units) : null;
   // After adding a fill-up, its economy and trend until OK (#210).
   const [savedFillUp, setSavedFillUp] = useState<FillUpSaved | null>(null);
@@ -75,16 +97,24 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
   const [editLocation, setEditLocation] = useState("");
   const [editAdditive, setEditAdditive] = useState("");
   const [editNotes, setEditNotes] = useState("");
+  // What the converted fields showed when editing began, and the stored values
+  // behind them: saved back unchanged unless their text was edited.
+  const [editStart, setEditStart] = useState<{ log: FuelLog; odometer: string; gallons: string; price: string; mpg: string } | null>(null);
 
   function startEdit(log: FuelLog) {
     setEditingId(log.id);
     setEditPerformedAt(log.performed_at.slice(0, 10));
-    setEditOdometerReading(log.odometer_reading != null ? String(log.odometer_reading) : "");
-    setEditGallons(log.gallons ?? "");
-    setEditCostPerGallon(log.cost_per_gallon ?? "");
+    const odometer = log.odometer_reading != null ? String(readingShown(log.odometer_reading)) : "";
+    const gallons = log.gallons != null ? fieldValue(volumeForDisplay(Number(log.gallons), units), 3) : "";
+    const price = log.cost_per_gallon != null ? fieldValue(pricePerVolumeForDisplay(Number(log.cost_per_gallon), units), 3) : "";
+    const mpg = log.mpg != null ? fieldValue(economyInUnit(Number(log.mpg), economyUnit(units)), 2) : "";
+    setEditStart({ log, odometer, gallons, price, mpg });
+    setEditOdometerReading(odometer);
+    setEditGallons(gallons);
+    setEditCostPerGallon(price);
     setEditTotalCost(log.total_cost ?? "");
     setEditIsFillUp(log.is_fill_up);
-    setEditMpg(log.mpg ?? "");
+    setEditMpg(mpg);
     setEditOctane(log.octane != null ? String(log.octane) : "");
     setEditCetane(log.cetane != null ? String(log.cetane) : "");
     setEditGasBrand(log.gas_brand ?? "");
@@ -97,12 +127,18 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
     mutationFn: (id: string) =>
       updateFuelLog(id, {
         performed_at: editPerformedAt,
-        odometer_reading: editOdometerReading ? Number(editOdometerReading) : null,
-        gallons: editGallons,
-        cost_per_gallon: editCostPerGallon || null,
+        odometer_reading: storedUnlessUnchanged(editOdometerReading, editStart?.odometer ?? "", editStart?.log.odometer_reading ?? null, readingStored),
+        gallons: storedUnlessUnchanged(editGallons, editStart?.gallons ?? "", editStart?.log.gallons ?? null, (v) =>
+          fieldValue(volumeToGallons(v, units), 3),
+        ),
+        cost_per_gallon: storedUnlessUnchanged(editCostPerGallon, editStart?.price ?? "", editStart?.log.cost_per_gallon ?? null, (v) =>
+          fieldValue(pricePerVolumeToPerGallon(v, units), 3),
+        ),
         total_cost: editTotalCost || null,
         is_fill_up: editIsFillUp,
-        mpg: editMpg || null,
+        mpg: storedUnlessUnchanged(editMpg, editStart?.mpg ?? "", editStart?.log.mpg ?? null, (v) =>
+          fieldValue(economyToMpg(v, economyUnit(units)), 2),
+        ),
         octane: editOctane ? Number(editOctane) : null,
         cetane: editCetane ? Number(editCetane) : null,
         gas_brand: editGasBrand || null,
@@ -147,8 +183,8 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
       createFuelLog({
         asset_id: assetId,
         performed_at: performedAt,
-        odometer_reading: odometerReading ? Number(odometerReading) : null,
-        gallons: totalGallons,
+        odometer_reading: odometerReading ? readingStored(Number(odometerReading)) : null,
+        gallons: totalGallons != null ? fieldValue(volumeToGallons(Number(totalGallons), units), 3) : null,
         total_cost: totalCost,
         is_fill_up: isFillUp,
       }),
@@ -203,7 +239,7 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
         <input type="date" value={performedAt} onChange={(e) => setPerformedAt(e.target.value)} required />
         <input
           {...WHOLE_NUMBER_INPUT}
-          placeholder={readingLabel}
+          placeholder={readingPlaceholder}
           value={odometerReading}
           onChange={(e) => setOdometerReading(e.target.value)}
         />
@@ -212,7 +248,7 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
             <input
               type="number"
               step="0.001"
-              placeholder={swipes.length > 1 ? `Gallons (swipe ${i + 1})` : "Gallons"}
+              placeholder={swipes.length > 1 ? `${volume} (swipe ${i + 1})` : volume}
               value={swipe.gallons}
               onChange={(e) => updateSwipe(i, "gallons", e.target.value)}
             />
@@ -244,7 +280,7 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
         </button>
         {swipes.length > 1 && (
           <span className="fuel-swipe-total">
-            = {totalGallons ?? "—"} gal
+            = {totalGallons ?? "—"} {volumeLabel(units)}
             {totalCost ? ` · ${formatMoney(totalCost)}` : ""}
           </span>
         )}
@@ -268,20 +304,20 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
                 <div className="field-grid field-compact">
                   <GridField label="Date" type="date" value={editPerformedAt} onChange={setEditPerformedAt} />
                   <GridField
-                    label={readingLabel}
+                    label={readingPlaceholder}
                     {...WHOLE_NUMBER_INPUT}
                     value={editOdometerReading}
                     onChange={setEditOdometerReading}
                   />
                   <GridField
-                    label="Gallons"
+                    label={volume}
                     type="number"
                     step="0.001"
                     value={editGallons}
                     onChange={setEditGallons}
                   />
                   <GridField
-                    label="Cost per gallon"
+                    label={perVolume}
                     type="number"
                     step="0.001"
                     value={editCostPerGallon}
@@ -296,7 +332,13 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
                   />
                   {/* Hidden, not cleared: a value already stored is saved back unchanged. */}
                   {tracksEconomy && (
-                    <GridField label="MPG" type="number" step="0.1" value={editMpg} onChange={setEditMpg} />
+                    <GridField
+                      label={economyLabelFor(economyUnit(units))}
+                      type="number"
+                      step="0.01"
+                      value={editMpg}
+                      onChange={setEditMpg}
+                    />
                   )}
                   <GridField label="Octane" type="number" value={editOctane} onChange={setEditOctane} />
                   <GridField label="Cetane" type="number" value={editCetane} onChange={setEditCetane} />
@@ -339,11 +381,13 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
                 <span className="record-description">
                   {/* A null volume renders as nothing at all in JSX, which
                       would leave a stray " gal" — say so explicitly instead. */}
-                  {log.gallons != null ? `${log.gallons} gal` : "volume not recorded"}
+                  {log.gallons != null
+                    ? `${volumeForDisplay(Number(log.gallons), units).toLocaleString(undefined, { maximumFractionDigits: 3 })} ${volumeLabel(units)}`
+                    : "volume not recorded"}
                   {log.odometer_reading != null
                     ? readingIsHours
                       ? ` at ${log.odometer_reading.toLocaleString()} hrs`
-                      : ` at ${log.odometer_reading.toLocaleString()}`
+                      : ` at ${readingShown(log.odometer_reading).toLocaleString()} ${distanceLabel(units)}`
                     : ""}
                   {log.gas_brand ? ` • ${log.gas_brand}` : ""}
                   {log.location ? ` • ${log.location}` : ""}
