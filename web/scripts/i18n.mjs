@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 WrinkleByte LLC
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // The web app's translations (see src/i18n/index.ts).
 //   node scripts/i18n.mjs keys            every English key in the code, one per line
 //   node scripts/i18n.mjs check           each language: missing, unused, placeholder mismatches

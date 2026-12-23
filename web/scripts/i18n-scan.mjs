@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 WrinkleByte LLC
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Lists English in code that isn't in t(): string and template literals that read as prose.
 //   node scripts/i18n-scan.mjs [--write] src/features ...   (--write wraps the plain string literals)
 import fs from "node:fs";
