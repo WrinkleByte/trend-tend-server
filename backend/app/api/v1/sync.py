@@ -15,6 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.api.deps import Principal, get_current_principal, verify_owned_reference
+from app.core.locations import (
+    legacy_location,
+    location_problem,
+    mirror_legacy,
+    resolve_location,
+)
 from app.db.session import get_db
 from app.models.asset import (
     Asset,
@@ -127,6 +133,7 @@ SYNC_REGISTRY: dict[str, EntitySyncConfig] = {
 _REFERENCE_FIELDS: dict[str, tuple[type, str]] = {
     "asset_id": (Asset, "Asset"),
     "schedule_id": (MaintenanceSchedule, "Maintenance schedule"),
+    "location_asset_id": (Asset, "Location"),
 }
 
 
@@ -189,7 +196,7 @@ def _serialize_row(
 # Columns newer than the oldest clients still in use. On update, each is
 # written only when the pushed payload actually carries the key -- see the
 # comment at its use in _apply_change, and AssetSyncData.sale_price.
-_ADDED_LATER_FIELDS = frozenset({"sale_price", "sale_date"})
+_ADDED_LATER_FIELDS = frozenset({"sale_price", "sale_date", "location_asset_id"})
 
 
 async def _fetch_asset_detail(db: AsyncSession, asset: Asset) -> object | None:
@@ -794,6 +801,20 @@ async def _apply_change(
                 detail="Linked property not found",
             )
 
+    # Where the asset is: a property, not itself or anything inside it. Checked on the
+    # value the write ends up with, whether it came as the location or as an older
+    # app's parent / linked property (app/core/locations.py).
+    if change.entity_type == "asset" and isinstance(parsed, AssetSyncData):
+        explicit = ("location_asset_id" in parsed.model_fields_set, parsed.location_asset_id)
+        legacy = legacy_location(parsed.asset_type, parsed.property_details, parsed.valuable_details)
+        candidate = resolve_location(None, explicit=explicit, legacy=legacy)
+        if candidate is not None:
+            problem = await location_problem(db, principal.household_id, change.id, candidate)
+            if problem is not None:
+                return SyncPushResult(
+                    id=change.id, status="rejected", reason="invalid_reference", detail=problem
+                )
+
     credited_user = await _credited_user(db, principal, change)
 
     try:
@@ -836,6 +857,14 @@ async def _apply_change(
             # sync_to_devices; leave the stored choice alone rather than reset it.
             if base_data.get("sync_to_devices", False) is None:
                 base_data.pop("sync_to_devices")
+            if change.entity_type == "asset" and isinstance(parsed, AssetSyncData):
+                # The location this write ends with: its own field, else an older
+                # app's parent / linked property, else where it already was.
+                base_data["location_asset_id"] = resolve_location(
+                    existing.location_asset_id if existing is not None else None,
+                    explicit=("location_asset_id" in parsed.model_fields_set, parsed.location_asset_id),
+                    legacy=legacy_location(parsed.asset_type, parsed.property_details, parsed.valuable_details),
+                )
             if existing is None:
                 row = config.model(
                     id=change.id,
@@ -859,6 +888,8 @@ async def _apply_change(
                     if (
                         field in _ADDED_LATER_FIELDS
                         and field not in parsed.model_fields_set
+                        # Resolved above from whichever field the app sent.
+                        and field != "location_asset_id"
                     ):
                         continue
                     setattr(existing, field, value)
@@ -875,6 +906,7 @@ async def _apply_change(
                 await _upsert_asset_details(
                     db, change.id, base_data["asset_type"], parsed, device_capabilities
                 )
+                await mirror_legacy(db, row if existing is None else existing)
                 await db.flush()
     except SQLAlchemyError:
         logger.exception("sync push failed for %s %s", change.entity_type, change.id)

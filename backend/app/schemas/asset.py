@@ -133,6 +133,8 @@ class AssetCreate(BaseModel):
     # my stuff" filter. Not a permission: see Asset.owner_user_id. Verified to
     # be a member of this household by the endpoint before it's stored.
     owner_user_id: uuid.UUID | None = None
+    # The property this asset is at (locations nest: a property can be at another).
+    location_asset_id: uuid.UUID | None = None
     vehicle_details: VehicleDetailsIn | None = None
     equipment_details: EquipmentDetailsIn | None = None
     property_details: PropertyDetailsIn | None = None
@@ -158,6 +160,9 @@ class AssetUpdate(BaseModel):
     # null case today; if unassigning becomes a real need it wants an
     # explicit sentinel rather than overloading None.
     owner_user_id: uuid.UUID | None = None
+    # Clearable like sale_price: an explicit null moves the asset to no location,
+    # leaving the key out leaves it where it is.
+    location_asset_id: uuid.UUID | None = None
     vehicle_details: VehicleDetailsIn | None = None
     equipment_details: EquipmentDetailsIn | None = None
     property_details: PropertyDetailsIn | None = None
@@ -183,6 +188,7 @@ class AssetResponse(BaseModel):
     # itself, not a raw id field a client could point anywhere.
     photo_attachment_id: uuid.UUID | None = None
     owner_user_id: uuid.UUID | None = None
+    location_asset_id: uuid.UUID | None = None
     # Who in the household last changed this row (server-set, never client-
     # supplied — see SyncedEntityMixin.updated_by_user_id). Null for rows
     # predating the column and for imported rows.
