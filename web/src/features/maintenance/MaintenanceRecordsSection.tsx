@@ -34,15 +34,17 @@ import {
   filterPlaceholder,
   structuredFieldsFor,
 } from "./recordStructuredFields";
+import { distanceLabel, storedUnlessUnchanged, usageForDisplay, usageToStored, type UnitSystem } from "../../lib/units";
 
-export function MaintenanceRecordsSection({ assetId, assetType }: { assetId: string; assetType: string }) {
+export function MaintenanceRecordsSection({ assetId, assetType, units }: { assetId: string; assetType: string; units: UnitSystem }) {
   const CATEGORIES = categoriesForAssetType(assetType);
   // Same gating and labels as mobile's record form: only vehicles and
-  // equipment carry a reading, and equipment's is engine hours. Web has no
-  // unit-system setting, so this is the stored value as-is (miles), same
-  // as FuelLogsSection's odometer field.
+  // equipment carry a reading, and equipment's is engine hours. A distance
+  // is stored in miles and shown in the asset's units, as in the apps.
   const tracksUsage = assetType === "vehicle" || assetType === "equipment";
-  const usageLabel = assetType === "equipment" ? "Hours" : "Odometer";
+  const usageLabel = assetType === "equipment" ? "Hours" : `Odometer (${distanceLabel(units)})`;
+  const readingShown = (stored: number) => usageForDisplay(stored, assetType, units);
+  const readingStored = (value: number) => usageToStored(value, assetType, units);
   const queryClient = useQueryClient();
   const { data: records, isLoading } = useQuery({
     queryKey: ["maintenance-records", assetId],
@@ -104,6 +106,7 @@ export function MaintenanceRecordsSection({ assetId, assetType }: { assetId: str
   const [editDescription, setEditDescription] = useState("");
   const [editCost, setEditCost] = useState("");
   const [editOdometerReading, setEditOdometerReading] = useState("");
+  const [editOdometerStart, setEditOdometerStart] = useState<{ shown: string; stored: number | null }>({ shown: "", stored: null });
   const [editPerformedBy, setEditPerformedBy] = useState("");
   const [editOilViscosity, setEditOilViscosity] = useState("");
   const [editOilFormulation, setEditOilFormulation] = useState("");
@@ -123,7 +126,9 @@ export function MaintenanceRecordsSection({ assetId, assetType }: { assetId: str
     );
     setEditDescription(record.description ?? "");
     setEditCost(record.cost ?? "");
-    setEditOdometerReading(record.odometer_reading != null ? String(record.odometer_reading) : "");
+    const shown = record.odometer_reading != null ? String(readingShown(record.odometer_reading)) : "";
+    setEditOdometerReading(shown);
+    setEditOdometerStart({ shown, stored: record.odometer_reading });
     setEditPerformedBy(record.performed_by ?? "");
     setEditOilViscosity(record.oil_viscosity ?? "");
     setEditOilFormulation(record.oil_formulation ?? "");
@@ -144,7 +149,7 @@ export function MaintenanceRecordsSection({ assetId, assetType }: { assetId: str
           editAdditionalCategories.size > 0 ? Array.from(editAdditionalCategories).join(",") : null,
         description: editDescription || null,
         cost: editCost ? Number(editCost) : null,
-        odometer_reading: editOdometerReading ? Number(editOdometerReading) : null,
+        odometer_reading: storedUnlessUnchanged(editOdometerReading, editOdometerStart.shown, editOdometerStart.stored, readingStored),
         performed_by: editPerformedBy || null,
         // Nulled out (not just hidden) when the category no longer
         // matches -- otherwise a value left over from before the user
@@ -194,7 +199,7 @@ export function MaintenanceRecordsSection({ assetId, assetType }: { assetId: str
         additional_categories: additionalCategories.size > 0 ? Array.from(additionalCategories).join(",") : null,
         description: description || null,
         cost: cost ? Number(cost) : null,
-        odometer_reading: tracksUsage && odometerReading ? Number(odometerReading) : null,
+        odometer_reading: tracksUsage && odometerReading ? readingStored(Number(odometerReading)) : null,
       }),
     onSuccess: (record) => {
       setDescription("");
@@ -564,7 +569,7 @@ export function MaintenanceRecordsSection({ assetId, assetType }: { assetId: str
                 <span className="record-description">
                   {record.description || "—"}
                   {record.odometer_reading != null
-                    ? ` · ${assetType === "equipment" ? `${record.odometer_reading.toLocaleString()} hrs` : `at ${record.odometer_reading.toLocaleString()}`}`
+                    ? ` · ${assetType === "equipment" ? `${record.odometer_reading.toLocaleString()} hrs` : `at ${readingShown(record.odometer_reading).toLocaleString()} ${distanceLabel(units)}`}`
                     : ""}
                 </span>
                 <span className="record-cost">{record.cost != null ? formatMoney(record.cost) : ""}</span>

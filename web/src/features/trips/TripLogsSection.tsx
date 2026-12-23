@@ -9,6 +9,7 @@ import type { TripPurpose } from "../../api/types";
 import { AttachmentsSection } from "../attachments/AttachmentsSection";
 import { PendingAttachmentPicker } from "../attachments/PendingAttachmentPicker";
 import { WHOLE_NUMBER_INPUT } from "../../components/wholeNumberInput";
+import { distanceForDisplay, distanceLabel, distanceToMilesExact, fieldValue, type UnitSystem } from "../../lib/units";
 
 // Fixed set plus free text — same pattern as maintenance record
 // category/custom_category. See TripLogInput.kt in tendfida-mobile's
@@ -20,7 +21,10 @@ function purposeLabel(purpose: TripPurpose, customPurpose: string | null): strin
   return purpose;
 }
 
-export function TripLogsSection({ assetId }: { assetId: string }) {
+export function TripLogsSection({ assetId, units }: { assetId: string; units: UnitSystem }) {
+  // Odometers and distances are stored in miles (to a tenth) and typed in the asset's units.
+  const unit = distanceLabel(units);
+  const toMiles = (text: string) => fieldValue(distanceToMilesExact(Number(text), units), 1);
   const queryClient = useQueryClient();
   const { data: trips, isLoading } = useQuery({
     queryKey: ["trip-logs", assetId],
@@ -58,9 +62,9 @@ export function TripLogsSection({ assetId }: { assetId: string }) {
         performed_at: performedAt,
         purpose,
         custom_purpose: purpose === "other" ? customPurpose || null : null,
-        start_odometer: startOdometer || null,
-        end_odometer: endOdometer,
-        distance,
+        start_odometer: startOdometer ? toMiles(startOdometer) : null,
+        end_odometer: toMiles(endOdometer),
+        distance: toMiles(distance),
         notes: notes || null,
       }),
     onSuccess: (trip) => {
@@ -121,13 +125,13 @@ export function TripLogsSection({ assetId }: { assetId: string }) {
         )}
         <input
           {...WHOLE_NUMBER_INPUT}
-          placeholder="Start odometer"
+          placeholder={`Start odometer (${unit})`}
           value={startOdometer}
           onChange={(e) => applyOdometer(e.target.value, endOdometer)}
         />
         <input
           {...WHOLE_NUMBER_INPUT}
-          placeholder="End odometer"
+          placeholder={`End odometer (${unit})`}
           value={endOdometer}
           onChange={(e) => applyOdometer(startOdometer, e.target.value)}
           required
@@ -135,7 +139,7 @@ export function TripLogsSection({ assetId }: { assetId: string }) {
         <input
           type="number"
           step="0.1"
-          placeholder="Distance"
+          placeholder={`Distance (${unit})`}
           value={distance}
           onChange={(e) => {
             setDistanceTouched(true);
@@ -158,7 +162,9 @@ export function TripLogsSection({ assetId }: { assetId: string }) {
               <span className="record-date">{trip.performed_at.slice(0, 10)}</span>
               <span className="record-category">{purposeLabel(trip.purpose, trip.custom_purpose)}</span>
               <span className="record-description">{trip.notes || "—"}</span>
-              <span className="record-cost">{trip.distance} mi</span>
+              <span className="record-cost">
+                {Number(fieldValue(distanceForDisplay(Number(trip.distance), units), 1)).toLocaleString()} {unit}
+              </span>
               <div className="record-actions">
                 <button type="button" onClick={() => setExpandedId(expandedId === trip.id ? null : trip.id)}>
                   {expandedId === trip.id ? "Hide photos" : "Photos"}

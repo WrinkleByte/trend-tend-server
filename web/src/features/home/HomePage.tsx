@@ -13,17 +13,21 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { Icon } from "../../components/ui/Icon";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { formatDate, formatMoney } from "../../lib/format";
+import { effectiveUnitSystem, usageForDisplay, usageLabel } from "../../lib/units";
 import { computeAlerts, displayCategory, type ScheduleAlert } from "../schedules/maintenanceAlerts";
 
-function dueText(alert: ScheduleAlert): string {
+function dueText(alert: ScheduleAlert, asset: Asset, household: unknown): string {
+  const units = effectiveUnitSystem(asset.vehicle_details?.unit_system_override, household);
   const parts: string[] = [];
   if (alert.daysUntilDue != null) {
     const d = alert.daysUntilDue;
     parts.push(d < 0 ? `${-d} day${-d === 1 ? "" : "s"} overdue` : d === 0 ? "Due today" : `Due in ${d} day${d === 1 ? "" : "s"}`);
   }
   if (alert.usageUntilDue != null) {
-    const u = alert.usageUntilDue;
-    parts.push(u < 0 ? `${(-u).toLocaleString()} mi overdue` : `Due in ${u.toLocaleString()} mi`);
+    // Stored in miles (hours for equipment); shown in the asset's units.
+    const u = usageForDisplay(alert.usageUntilDue, asset.asset_type, units);
+    const label = usageLabel(asset.asset_type, units);
+    parts.push(u < 0 ? `${(-u).toLocaleString()} ${label} overdue` : `Due in ${u.toLocaleString()} ${label}`);
   }
   return parts.join(" · ");
 }
@@ -147,7 +151,7 @@ export function HomePage() {
                       <strong>{alert.schedule.name}</strong>
                       <span>{asset.name}</span>
                     </span>
-                    <span className={`row-meta row-meta-${alert.severity}`}>{dueText(alert)}</span>
+                    <span className={`row-meta row-meta-${alert.severity}`}>{dueText(alert, asset, household?.settings?.unit_system)}</span>
                     <Icon name="chevron" size={16} />
                   </Link>
                 </li>

@@ -3,18 +3,18 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { getCurrentHousehold } from "../../api/households";
 import { listFuelLogs } from "../../api/fuelLogs";
 import type { Asset, FuelLog } from "../../api/types";
+import { allTimeAverage, economyForDisplay, economyUnitLabel, mpgSeries, todayIso, trailingAverage } from "../../lib/costs";
 import {
-  allTimeAverage,
-  economyForDisplay,
-  economyUnitLabel,
-  effectiveUnitSystem,
-  mpgSeries,
-  todayIso,
-  trailingAverage,
-} from "../../lib/costs";
+  ECONOMY_UNITS,
+  defaultEconomyUnit,
+  economyMenuLabel,
+  economyUnit,
+  setPreferredEconomyUnit,
+  type EconomyUnit,
+} from "../../lib/units";
+import { useUnitSystem } from "../units/useUnitSystem";
 import { formatDate } from "../../lib/format";
 import { PeriodPicker } from "../assets/CostsSection";
 import { FuelMap } from "./FuelMap";
@@ -49,8 +49,7 @@ export function FuelEconomyPanel({ asset }: { asset: Asset }) {
  */
 export function FuelEconomyChart({ asset, logs }: { asset: Asset; logs: FuelLog[] }) {
   const [period, setPeriod] = useState<PeriodKey>("6M");
-  const { data: household } = useQuery({ queryKey: ["household"], queryFn: getCurrentHousehold });
-  const units = effectiveUnitSystem(asset.vehicle_details?.unit_system_override, household?.settings?.unit_system);
+  const units = useUnitSystem(asset);
   const unit = economyUnitLabel(units);
 
   const months = PERIODS.find((p) => p.key === period)!.months;
@@ -62,6 +61,23 @@ export function FuelEconomyChart({ asset, logs }: { asset: Asset; logs: FuelLog[
     <section className="fuel-economy" aria-labelledby="fuel-economy-heading">
       <h2 id="fuel-economy-heading">Fuel Economy</h2>
       <PeriodPicker value={period} onChange={setPeriod} label="Fuel economy time range" />
+      {/* This browser's choice, like each phone's own Fuel Economy Unit setting. */}
+      <label className="economy-unit-picker">
+        Show as{" "}
+        <select
+          value={economyUnit(units)}
+          onChange={(e) => {
+            const chosen = e.target.value as EconomyUnit;
+            setPreferredEconomyUnit(chosen === defaultEconomyUnit(units) ? null : chosen);
+          }}
+        >
+          {ECONOMY_UNITS.map((u) => (
+            <option key={u} value={u}>
+              {economyMenuLabel(u)}
+            </option>
+          ))}
+        </select>
+      </label>
       {points.length < 2 ? (
         <div className="chart-empty">
           <strong>Not Enough Data Yet</strong>

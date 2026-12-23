@@ -299,26 +299,16 @@ export function allTimeAverage(points: MpgPoint[]): number | null {
 }
 
 // --- units --------------------------------------------------------------------
-
-export type UnitSystem = "imperial" | "metric";
-
-const KM_PER_MILE = 1.609344;
-const LITERS_PER_US_GALLON = 3.785411784;
-
-/** The asset's own setting, else the household's, else imperial: as on mobile, minus its per-device preference. */
-export function effectiveUnitSystem(assetOverride: string | null | undefined, householdSetting: unknown): UnitSystem {
-  const pick = (v: unknown) => (v === "metric" || v === "imperial" ? v : null);
-  return pick(assetOverride) ?? pick(householdSetting) ?? "imperial";
-}
-
-/** Economy is stored as miles per US gallon; metric shows km/L, as the apps do. */
-export function economyForDisplay(mpg: number, system: UnitSystem): number {
-  return system === "metric" ? (mpg * KM_PER_MILE) / LITERS_PER_US_GALLON : mpg;
-}
-
-export function economyUnitLabel(system: UnitSystem): string {
-  return system === "metric" ? "km/L" : "mpg";
-}
+// In ./units.ts; re-exported for the callers that always found them here.
+export {
+  type UnitSystem,
+  effectiveUnitSystem,
+  economyForDisplay,
+  economyUnitLabel,
+  distanceForDisplay,
+  pricePerVolumeForDisplay,
+  perKilometre,
+} from "./units.ts";
 
 // --- running cost per mile / hour (Vikunja #131) --------------------------------
 
@@ -380,19 +370,4 @@ export function runningCost(
     fuel.filter((e, i) => i !== first.fuelIndex && counts(e)).reduce((s, e) => s + positive(e.amount), 0);
   if (cost <= 0) return null;
   return { cost, usage, perUnit: cost / usage };
-}
-
-/** Per mile to per kilometre, for metric display. */
-/** Whole miles to the display unit's distance. */
-export function distanceForDisplay(miles: number, system: UnitSystem): number {
-  return system === "metric" ? miles * KM_PER_MILE : miles;
-}
-
-/** A price per US gallon to the display unit's: per litre in metric. */
-export function pricePerVolumeForDisplay(perGallon: number, system: UnitSystem): number {
-  return system === "metric" ? perGallon / LITERS_PER_US_GALLON : perGallon;
-}
-
-export function perKilometre(perMile: number): number {
-  return perMile / KM_PER_MILE;
 }

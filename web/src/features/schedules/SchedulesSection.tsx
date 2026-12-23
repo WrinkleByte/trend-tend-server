@@ -10,8 +10,12 @@ import {
   updateMaintenanceSchedule,
 } from "../../api/maintenanceSchedules";
 import type { IntervalType, MaintenanceSchedule } from "../../api/types";
+import { storedUnlessUnchanged, usageForDisplay, usageToStored, usesKilometres, type UnitSystem } from "../../lib/units";
 
-export function SchedulesSection({ assetId, assetType }: { assetId: string; assetType: string }) {
+export function SchedulesSection({ assetId, assetType, units }: { assetId: string; assetType: string; units: UnitSystem }) {
+  // A distance interval is stored in miles (hours for equipment) and typed in the asset's units.
+  const usageUnit = assetType === "equipment" ? "hours" : usesKilometres(units) ? "km" : "miles";
+  const usageStored = (value: number) => usageToStored(value, assetType, units);
   // Valuables have no usage metric (no mileage or hours) -- their
   // schedules are always time-based, with no "Repeats" choice to make.
   const supportsUsageInterval = assetType !== "valuable";
@@ -24,7 +28,9 @@ export function SchedulesSection({ assetId, assetType }: { assetId: string; asse
   const [name, setName] = useState("");
   const [intervalType, setIntervalType] = useState<IntervalType>("time");
   const [intervalDays, setIntervalDays] = useState("90");
-  const [intervalUsageAmount, setIntervalUsageAmount] = useState("3000");
+  // 3,000 miles, or a round 5,000 km.
+  const [intervalUsageAmount, setIntervalUsageAmount] = useState(() => (assetType !== "equipment" && usesKilometres(units) ? "5000" : "3000"));
+  const [editUsageStart, setEditUsageStart] = useState<{ shown: string; stored: number | null }>({ shown: "", stored: null });
 
   // Edit-in-place state (Vikunja #111) -- only one row editable at a time,
   // mirrors FuelLogsSection.tsx's identical pattern. interval_type itself
@@ -44,8 +50,10 @@ export function SchedulesSection({ assetId, assetType }: { assetId: string; asse
     setEditName(schedule.name);
     setEditIntervalType(schedule.interval_type);
     setEditIntervalDays(schedule.interval_days != null ? String(schedule.interval_days) : "");
+    const shown = schedule.interval_usage_amount != null ? String(usageForDisplay(schedule.interval_usage_amount, assetType, units)) : "";
+    setEditUsageStart({ shown, stored: schedule.interval_usage_amount });
     setEditIntervalUsageAmount(
-      schedule.interval_usage_amount != null ? String(schedule.interval_usage_amount) : "",
+      shown,
     );
     setEditActive(schedule.active);
   }
@@ -55,7 +63,10 @@ export function SchedulesSection({ assetId, assetType }: { assetId: string; asse
       updateMaintenanceSchedule(id, {
         name: editName,
         interval_days: editIntervalType !== "usage" ? Number(editIntervalDays) : null,
-        interval_usage_amount: editIntervalType !== "time" ? Number(editIntervalUsageAmount) : null,
+        interval_usage_amount:
+          editIntervalType !== "time"
+            ? storedUnlessUnchanged(editIntervalUsageAmount, editUsageStart.shown, editUsageStart.stored, usageStored)
+            : null,
         active: editActive,
       }),
     onSuccess: () => {
@@ -76,7 +87,7 @@ export function SchedulesSection({ assetId, assetType }: { assetId: string; asse
         name,
         interval_type: intervalType,
         interval_days: intervalType !== "usage" ? Number(intervalDays) : null,
-        interval_usage_amount: intervalType !== "time" ? Number(intervalUsageAmount) : null,
+        interval_usage_amount: intervalType !== "time" ? usageStored(Number(intervalUsageAmount)) : null,
         // "current_mileage" is the only usage field the recurrence engine
         // currently reads (see backend/app/api/v1/maintenance_schedules.py).
         usage_field: intervalType !== "time" ? "current_mileage" : null,
@@ -106,7 +117,7 @@ export function SchedulesSection({ assetId, assetType }: { assetId: string; asse
         {supportsUsageInterval && (
           <select value={intervalType} onChange={(e) => setIntervalType(e.target.value as IntervalType)}>
             <option value="time">Time-based</option>
-            <option value="usage">Usage-based (mileage)</option>
+            <option value="usage">{assetType === "equipment" ? "Usage-based (hours)" : `Usage-based (${usageUnit})`}</option>
             <option value="both">Both</option>
           </select>
         )}
@@ -123,7 +134,7 @@ export function SchedulesSection({ assetId, assetType }: { assetId: string; asse
             type="number"
             value={intervalUsageAmount}
             onChange={(e) => setIntervalUsageAmount(e.target.value)}
-            title="Repeat every N miles"
+            title={`Repeat every N ${usageUnit}`}
           />
         )}
         <button type="submit" disabled={createMutation.isPending}>
@@ -151,7 +162,7 @@ export function SchedulesSection({ assetId, assetType }: { assetId: string; asse
                     type="number"
                     value={editIntervalUsageAmount}
                     onChange={(e) => setEditIntervalUsageAmount(e.target.value)}
-                    title="Repeat every N miles"
+                    title={`Repeat every N ${usageUnit}`}
                   />
                 )}
                 <label className="check-label">

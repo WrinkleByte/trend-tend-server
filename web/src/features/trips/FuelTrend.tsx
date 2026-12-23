@@ -7,6 +7,7 @@
 
 import { useEffect, useRef } from "react";
 import { economyUnitLabel, type UnitSystem } from "../../lib/costs";
+import { usesKilometres, usesLitres } from "../../lib/units";
 import { formatMoney } from "../../lib/format";
 import {
   signedChange,
@@ -64,16 +65,17 @@ function bannerDetail(
 
 function Scorecard({ card, saved, units, assetName }: { card: FillUpScorecard; saved: FillUpSaved; units: UnitSystem; assetName: string }) {
   const feedback = saved.feedback!;
-  const metric = units === "metric";
+  const km = usesKilometres(units);
+  const litres = usesLitres(units);
   const vsLast = withUnit(feedback.vsPrevious, units);
   const cells: { label: string; value: string; tone?: EconomyTrend }[] = [
-    { label: "Distance", value: `${Math.round(card.distance).toLocaleString()} ${metric ? "km" : "mi"}` },
+    { label: "Distance", value: `${Math.round(card.distance).toLocaleString()} ${km ? "km" : "mi"}` },
   ];
-  if (card.costPerDistance != null) cells.push({ label: metric ? "Cost per km" : "Cost per mile", value: formatMoney(card.costPerDistance) });
+  if (card.costPerDistance != null) cells.push({ label: km ? "Cost per km" : "Cost per mile", value: formatMoney(card.costPerDistance) });
   if (card.priceChange != null) {
     const flat = Math.abs(card.priceChange) < 0.005;
     cells.push({
-      label: metric ? "Price per liter" : "Price per gallon",
+      label: litres ? "Price per litre" : "Price per gallon",
       value: flat ? formatMoney(0) : `${card.priceChange > 0 ? "+" : "−"}${formatMoney(Math.abs(card.priceChange))}`,
       // Cheaper is the good direction for a price.
       tone: flat ? undefined : card.priceChange < 0 ? "better" : "worse",
