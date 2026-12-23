@@ -17,6 +17,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    version: "1.13.0",
+    date: "2026-12-23",
+    summary:
+      "The web app in German, Spanish, French, Italian, Dutch, Brazilian Portuguese and Japanese, and a Regional settings page for language, units, currency and fuel economy.",
+  },
+  {
     version: "1.12.1",
     date: "2026-12-22",
     summary:
