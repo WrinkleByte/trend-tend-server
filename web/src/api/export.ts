@@ -3,6 +3,8 @@
 
 import { getAttachment, fetchAttachmentBlob, listAttachments } from "./attachments";
 import { listAssets } from "./assets";
+import { getCurrentHousehold } from "./households";
+import { listMaintenanceCategories, type MaintenanceCategory } from "./maintenanceCategories";
 import { listFuelLogs } from "./fuelLogs";
 import { listMaintenanceRecords } from "./maintenanceRecords";
 import { listMaintenanceSchedules } from "./maintenanceSchedules";
@@ -23,17 +25,24 @@ export interface ExportBundle {
   maintenance_records: MaintenanceRecord[];
   maintenance_schedules: MaintenanceSchedule[];
   trip_logs: TripLog[];
+  /** Custom service types, as the phones' own backups carry them. */
+  maintenance_categories: MaintenanceCategory[];
+  /** The household's units, currency and display defaults, restored for an owner. */
+  household_settings: Record<string, unknown>;
   attachments: AttachmentExportEntry[];
 }
 
 export async function gatherExportData(): Promise<ExportBundle> {
-  const [assets, fuelLogs, maintenanceRecords, maintenanceSchedules, tripLogs] = await Promise.all([
-    listAssets(),
-    listFuelLogs(),
-    listMaintenanceRecords(),
-    listMaintenanceSchedules(),
-    listTripLogs(),
-  ]);
+  const [assets, fuelLogs, maintenanceRecords, maintenanceSchedules, tripLogs, categories, household] =
+    await Promise.all([
+      listAssets(),
+      listFuelLogs(),
+      listMaintenanceRecords(),
+      listMaintenanceSchedules(),
+      listTripLogs(),
+      listMaintenanceCategories(),
+      getCurrentHousehold(),
+    ]);
 
   // Files are only listable per entity (there's no household-wide
   // endpoint), so this asks once per record, fill-up, trip and asset. Every
@@ -72,6 +81,8 @@ export async function gatherExportData(): Promise<ExportBundle> {
     maintenance_records: maintenanceRecords,
     maintenance_schedules: maintenanceSchedules,
     trip_logs: tripLogs,
+    maintenance_categories: categories,
+    household_settings: household.settings,
     // Photos first, so a photo the Library also lists stays a photo.
     attachments: collectAttachmentEntries([...photoGroups, ...libraryGroups, ...recordGroups, ...fuelGroups, ...tripGroups]),
   };

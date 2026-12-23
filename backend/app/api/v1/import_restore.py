@@ -6,27 +6,44 @@ import io
 import json
 import uuid
 import zipfile
-from datetime import datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile, status
-from sqlalchemy import func, select
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    func,
+    select,
+    update,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import Principal, get_current_principal, household_scoped_query
 from app.db.session import get_db
 from app.models.asset import (
     Asset,
+    AssetAttachment,
     EquipmentDetails,
     PropertyDetails,
     ServiceDefaults,
+    ValuableDetails,
     VehicleDetails,
 )
 from app.models.attachment import Attachment, StorageBackendType
-from app.models.fuel_log import FuelLog
+from app.models.fuel_log import FuelLog, FuelLogAttachment
+from app.models.household import Household, HouseholdRole
+from app.models.maintenance_category import MaintenanceCategory
 from app.models.maintenance_record import MaintenanceRecord, RecordAttachment
 from app.models.maintenance_schedule import MaintenanceSchedule
+from app.models.trip_log import TripLog, TripLogAttachment
+from app.schemas.household import HouseholdSettingsUpdate
 from app.schemas.import_restore import RestoreConflict, RestoreSummary
 from app.schemas.service_defaults import (
     SERVICE_DEFAULT_FIELDS,
@@ -37,12 +54,88 @@ from app.storage.factory import get_storage_backend
 
 router = APIRouter(prefix="/import", tags=["import"])
 
-# Backend attachments only ever link to a maintenance_record (RecordAttachment
-# join table) or an asset's profile photo (Asset.photo_attachment_id) -- no
-# fuel_log/trip_log equivalent exists server-side (see RecordAttachment's doc
-# comment in maintenance_record.py). A restored backup containing those kinds
-# has nowhere to put them; they're counted as skipped, not silently dropped.
-_RESTORABLE_ATTACHMENT_KINDS = {"asset", "maintenance_record"}
+# Columns a restore deliberately does not carry over from a backup, and why. Everything
+# else in a restored table is copied from the backup row by _columns(), so a column added
+# later comes back without anyone remembering to list it here -- and
+# tests/test_backup_round_trip.py fails if a new column doesn't survive export + restore
+# and isn't named below.
+NOT_RESTORED: dict[str, str] = {
+    "id": "every restored row gets a fresh id, so a restore can never collide with data already anywhere",
+    "household_id": "rows belong to the household being restored into",
+    "version": "a restored row is new to sync, so it starts at 1",
+    "edit_stamp": "sync's last-write-wins stamp: a restored row is a new edit, so it gets a fresh one",
+    "updated_by_device_id": "a device of the backup's household means nothing in this one",
+    "updated_by_user_id": "a user of the backup's household means nothing in this one",
+    "owner_user_id": "a user of the backup's household means nothing in this one",
+    "performed_by_user_id": "a user of the backup's household means nothing in this one",
+    "storage_backend": "files go to this server's own storage",
+    "storage_key": "files go to this server's own storage, under a new key",
+    "thumbnail_storage_key": "points into the original server's storage; thumbnails are made again",
+    "sha256": "recomputed from the restored bytes, which also proves they arrived intact",
+    "size_bytes": "recomputed from the restored bytes",
+}
+
+# References between restored rows: never copied as-is, always looked up in the id map of
+# the table they point at (or patched in once that row exists).
+_REMAPPED = {
+    "asset_id",
+    "parent_asset_id",
+    "linked_property_asset_id",
+    "schedule_id",
+    "last_completed_record_id",
+    "photo_attachment_id",
+}
+
+
+def _parse_date(value: Any) -> date:
+    return value if isinstance(value, date) else date.fromisoformat(str(value)[:10])
+
+
+def _parse_datetime(value: Any) -> datetime:
+    parsed = (
+        value if isinstance(value, datetime) else datetime.fromisoformat(str(value))
+    )
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def _coerce(column, value: Any) -> Any:
+    """A backup value (JSON: strings, numbers, booleans) as the column's Python type.
+
+    Phones write numbers as JSON numbers and the web writes decimals as strings, so this
+    reads either."""
+    if value is None:
+        return None
+    kind = column.type
+    if isinstance(kind, DateTime):
+        return _parse_datetime(value)
+    if isinstance(kind, Date):
+        return _parse_date(value)
+    if isinstance(kind, Numeric):
+        return Decimal(str(value))
+    if isinstance(kind, Boolean):
+        return bool(value)
+    if isinstance(kind, Integer):
+        return int(Decimal(str(value)))
+    if isinstance(kind, (String, Text)) and not isinstance(value, str):
+        return str(value)
+    return value
+
+
+def _columns(model, row: dict | None, **fixed: Any) -> dict[str, Any]:
+    """Keyword arguments for `model` from a backup row: every column the row carries,
+    except ids, references and NOT_RESTORED, plus `fixed` (the new ids and references).
+
+    A column the row doesn't mention is left to the model's default: a backup written by
+    an older app has no such field, which is not the same as the user clearing it."""
+    kwargs: dict[str, Any] = {}
+    for column in model.__table__.columns:
+        name = column.name
+        if name in NOT_RESTORED or name in _REMAPPED or name in fixed:
+            continue
+        if row is not None and name in row:
+            kwargs[name] = _coerce(column, row[name])
+    kwargs.update(fixed)
+    return kwargs
 
 
 def _service_defaults_from_row(row: dict) -> dict[str, Any] | None:
@@ -81,18 +174,6 @@ def _service_defaults_from_row(row: dict) -> dict[str, Any] | None:
     return out or None
 
 
-def _parse_date(value: str | None):
-    return datetime.fromisoformat(value).date() if value else None
-
-
-def _parse_datetime(value: str | None):
-    return datetime.fromisoformat(value) if value else None
-
-
-def _parse_decimal(value: Any) -> Decimal | None:
-    return Decimal(str(value)) if value is not None else None
-
-
 async def _existing_counts(db: AsyncSession, principal: Principal) -> dict[str, int]:
     counts = {}
     for label, model in (
@@ -101,12 +182,22 @@ async def _existing_counts(db: AsyncSession, principal: Principal) -> dict[str, 
         ("existing_maintenance_records", MaintenanceRecord),
         ("existing_maintenance_schedules", MaintenanceSchedule),
     ):
-        result = await db.execute(select(func.count()).select_from(household_scoped_query(model, principal).subquery()))
+        result = await db.execute(
+            select(func.count()).select_from(
+                household_scoped_query(model, principal).subquery()
+            )
+        )
         counts[label] = result.scalar_one()
     return counts
 
 
-@router.post("/restore", response_model=RestoreSummary, status_code=status.HTTP_201_CREATED)
+def _ids(rows: list[dict]) -> dict[str, uuid.UUID]:
+    return {row["id"]: uuid.uuid4() for row in rows}
+
+
+@router.post(
+    "/restore", response_model=RestoreSummary, status_code=status.HTTP_201_CREATED
+)
 async def restore_backup(
     file: UploadFile,
     force: bool = Form(False),
@@ -123,6 +214,12 @@ async def restore_backup(
     deliberately a "seed a blank slate" operation, not a merge. Blocked by
     default if the household already has any data (see RestoreConflict);
     force=true overrides that, for the "wipe and reseed" case.
+
+    Everything a backup carries comes back: assets with every detail table and their
+    remembered service specs, service records, reminders, fill-ups, trips, custom
+    service types, the household's settings (for an owner), and every file -- profile
+    photos, Library documents and the photos on records, fill-ups and trips -- byte for
+    byte. Only what NOT_RESTORED lists is left behind, on purpose.
 
     Intentionally NOT how a paired household should recover a lost device
     -- that's what re-pairing + a normal sync pull already does safely,
@@ -142,7 +239,9 @@ async def restore_backup(
         archive = zipfile.ZipFile(io.BytesIO(raw))
         bundle = json.loads(archive.read("data.json"))
     except (zipfile.BadZipFile, KeyError) as exc:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Not a valid backup zip (missing data.json)") from exc
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, "Not a valid backup zip (missing data.json)"
+        ) from exc
 
     attachment_files: dict[str, bytes] = {}
     for name in archive.namelist():
@@ -150,250 +249,310 @@ async def restore_backup(
             stem = name.removeprefix("attachments/").rsplit(".", 1)[0]
             attachment_files[stem] = archive.read(name)
 
-    asset_id_map = {row["id"]: uuid.uuid4() for row in bundle.get("assets", [])}
-    record_id_map = {row["id"]: uuid.uuid4() for row in bundle.get("maintenance_records", [])}
-    schedule_id_map = {row["id"]: uuid.uuid4() for row in bundle.get("maintenance_schedules", [])}
-    fuel_log_id_map = {row["id"]: uuid.uuid4() for row in bundle.get("fuel_logs", [])}
-    attachment_id_map = {row["id"]: uuid.uuid4() for row in bundle.get("attachments", [])}
+    household = principal.household_id
+    assets = bundle.get("assets") or []
+    records = bundle.get("maintenance_records") or []
+    schedules = bundle.get("maintenance_schedules") or []
+    fuel_logs = bundle.get("fuel_logs") or []
+    trip_logs = bundle.get("trip_logs") or []
+    categories = bundle.get("maintenance_categories") or []
+    attachments = bundle.get("attachments") or []
 
-    # 1. Assets (+ type-specific detail rows). photo_attachment_id is
-    # patched in later, once attachments exist to point at.
-    for row in bundle.get("assets", []):
-        new_id = asset_id_map[row["id"]]
+    asset_ids = _ids(assets)
+    record_ids = _ids(records)
+    schedule_ids = _ids(schedules)
+    fuel_log_ids = _ids(fuel_logs)
+    trip_log_ids = _ids(trip_logs)
+    attachment_ids = _ids(attachments)
+
+    def remap(ids: dict[str, uuid.UUID], old: Any) -> uuid.UUID | None:
+        # A reference to a row that isn't in this backup (not expected from a
+        # self-consistent export, but not assumed) is dropped rather than left
+        # pointing at a stale, meaningless id.
+        return ids.get(old) if old else None
+
+    # 1. Household settings: units, currency, display defaults. Owner-only, like
+    # the settings endpoint itself; known keys only, merged into what's there.
+    settings = bundle.get("household_settings")
+    if isinstance(settings, dict) and principal.role == HouseholdRole.OWNER:
+        known = HouseholdSettingsUpdate.model_validate(
+            {
+                k: v
+                for k, v in settings.items()
+                if k in HouseholdSettingsUpdate.model_fields
+            }
+        ).model_dump(exclude_none=True)
+        if known:
+            target = (
+                await db.execute(select(Household).where(Household.id == household))
+            ).scalar_one()
+            target.settings = {**target.settings, **known}
+
+    # 2. Files: each file's bytes go to this server's own storage (never trusting the
+    # backup's storage_key/backend, which point at wherever it came from). Stored
+    # before anything else so each asset can be inserted with its photo already
+    # set; the links to records, fill-ups, trips and Libraries follow in step 9,
+    # once those rows exist. Nothing restored is updated after its insert, which
+    # would stamp it with today's updated_at.
+    owners = {
+        "asset": asset_ids,
+        "asset_document": asset_ids,
+        "maintenance_record": record_ids,
+        "fuel_log": fuel_log_ids,
+        "trip_log": trip_log_ids,
+    }
+    restored_attachment_count = 0
+    skipped_attachment_count = 0
+    photos: dict[uuid.UUID, uuid.UUID] = {}
+    links: list[tuple[str, uuid.UUID, uuid.UUID]] = []
+    for row in attachments:
+        entity_type = row.get("entity_type")
+        owner = (
+            owners[entity_type].get(row.get("entity_id"))
+            if entity_type in owners
+            else None
+        )
+        data = attachment_files.get(row["id"])
+        if owner is None or data is None:
+            # An unknown kind, an owner that isn't in this backup, or a JSON row with
+            # no file in the archive (the backup was made without files): counted,
+            # never silently dropped.
+            skipped_attachment_count += 1
+            continue
+
+        new_attachment_id = attachment_ids[row["id"]]
+        storage_key = f"{household}/{new_attachment_id}/{row['original_filename']}"
+        await storage.put(storage_key, data)
+        # A phone backup marks a file kept on that phone only as sync_mode "local";
+        # the web's export carries the server's own sync_to_devices. Either way such
+        # a file stays off phones after the restore.
+        sync_to_devices = row.get("sync_to_devices")
+        if sync_to_devices is None:
+            sync_to_devices = row.get("sync_mode") != "local"
+        db.add(
+            Attachment(
+                **_columns(
+                    Attachment,
+                    row,
+                    id=new_attachment_id,
+                    household_id=household,
+                    version=1,
+                    size_bytes=len(data),
+                    storage_backend=StorageBackendType.LOCAL_DISK
+                    if storage.__class__.__name__ == "LocalDiskStorage"
+                    else StorageBackendType.S3,
+                    storage_key=storage_key,
+                    # Recomputed from the actual restored bytes rather than
+                    # trusted from the backup -- matches upload_attachment's own
+                    # behavior, and catches any transport corruption.
+                    sha256=hashlib.sha256(data).hexdigest(),
+                    sync_to_devices=bool(sync_to_devices),
+                )
+            )
+        )
+        restored_attachment_count += 1
+        if entity_type == "asset":
+            photos[owner] = new_attachment_id
+        else:
+            links.append((entity_type, owner, new_attachment_id))
+    await db.flush()
+
+    # 3. Assets and their detail tables, each with its photo (stored in step 2).
+    for row in assets:
+        new_id = asset_ids[row["id"]]
         db.add(
             Asset(
-                id=new_id,
-                household_id=principal.household_id,
-                asset_type=row["asset_type"],
-                name=row["name"],
-                notes=row.get("notes"),
-                status=row.get("status", "active"),
-                purchase_date=_parse_date(row.get("purchase_date")),
-                purchase_cost=_parse_decimal(row.get("purchase_cost")),
-                sale_price=_parse_decimal(row.get("sale_price")),
-                sale_date=_parse_date(row.get("sale_date")),
-                # owner_user_id and updated_by_user_id are deliberately left
-                # unset (null) rather than carried over, for the same reason
-                # performed_by_user_id is below: a user id from the backup's
-                # original household means nothing here. Don't "fix" this by
-                # copying them across.
-                version=1,
-                created_at=_parse_datetime(row["created_at"]),
-                updated_at=_parse_datetime(row["updated_at"]),
+                **_columns(
+                    Asset,
+                    row,
+                    id=new_id,
+                    household_id=household,
+                    version=1,
+                    photo_attachment_id=photos.get(new_id),
+                )
             )
         )
         defaults = _service_defaults_from_row(row)
         if defaults:
-            db.add(ServiceDefaults(asset_id=new_id, **defaults))
+            db.add(
+                ServiceDefaults(**_columns(ServiceDefaults, defaults, asset_id=new_id))
+            )
         if row.get("vehicle_details"):
-            vd = row["vehicle_details"]
             db.add(
                 VehicleDetails(
-                    asset_id=new_id,
-                    vin=vd.get("vin"),
-                    make=vd.get("make"),
-                    model=vd.get("model"),
-                    year=vd.get("year"),
-                    license_plate=vd.get("license_plate"),
-                    current_mileage=vd.get("current_mileage"),
-                    mileage_unit=vd.get("mileage_unit", "mi"),
-                    fuel_type=vd.get("fuel_type"),
+                    **_columns(VehicleDetails, row["vehicle_details"], asset_id=new_id)
                 )
             )
         if row.get("equipment_details"):
-            ed = row["equipment_details"]
             db.add(
                 EquipmentDetails(
-                    asset_id=new_id,
-                    manufacturer=ed.get("manufacturer"),
-                    model_number=ed.get("model_number"),
-                    serial_number=ed.get("serial_number"),
-                    warranty_expiration=_parse_date(ed.get("warranty_expiration")),
+                    **_columns(
+                        EquipmentDetails, row["equipment_details"], asset_id=new_id
+                    )
                 )
             )
         if row.get("property_details"):
-            pd = row["property_details"]
+            details = row["property_details"]
             db.add(
                 PropertyDetails(
-                    asset_id=new_id,
-                    address=pd.get("address"),
-                    # A parent asset from the SAME backup remaps; one that
-                    # isn't in this backup at all (shouldn't happen for a
-                    # self-consistent export, but not assumed) is dropped
-                    # rather than left dangling at a stale, meaningless id.
-                    parent_asset_id=asset_id_map.get(pd["parent_asset_id"]) if pd.get("parent_asset_id") else None,
-                    install_date=_parse_date(pd.get("install_date")),
+                    **_columns(
+                        PropertyDetails,
+                        details,
+                        asset_id=new_id,
+                        parent_asset_id=remap(
+                            asset_ids, details.get("parent_asset_id")
+                        ),
+                    )
+                )
+            )
+        if row.get("valuable_details"):
+            details = row["valuable_details"]
+            db.add(
+                ValuableDetails(
+                    **_columns(
+                        ValuableDetails,
+                        details,
+                        asset_id=new_id,
+                        linked_property_asset_id=remap(
+                            asset_ids, details.get("linked_property_asset_id")
+                        ),
+                    )
                 )
             )
     await db.flush()
 
-    # 2. Maintenance records (schedule_id patched in step 4, once schedules
-    # exist -- MaintenanceSchedule.last_completed_record_id and
-    # MaintenanceRecord.schedule_id reference each other).
-    records_by_new_id: dict[uuid.UUID, MaintenanceRecord] = {}
-    for row in bundle.get("maintenance_records", []):
-        new_id = record_id_map[row["id"]]
-        record = MaintenanceRecord(
-            id=new_id,
-            household_id=principal.household_id,
-            asset_id=asset_id_map[row["asset_id"]],
-            performed_at=_parse_date(row["performed_at"]),
-            performed_by=row.get("performed_by"),
-            # Not remapped: a user id from the backup's original household
-            # has no meaning (or worse, an unintended meaning) in this one.
-            performed_by_user_id=None,
-            category=row["category"],
-            custom_category=row.get("custom_category"),
-            # service_tags exists on mobile's schema only -- no backend
-            # column to restore it into (see MaintenanceRecordExportRow's
-            # doc comment in the mobile shared module).
-            description=row.get("description"),
-            cost=_parse_decimal(row.get("cost")),
-            currency=row.get("currency", "USD"),
-            odometer_reading=row.get("odometer_reading"),
-            version=1,
-            created_at=_parse_datetime(row["created_at"]),
-            updated_at=_parse_datetime(row["updated_at"]),
+    # 4. Custom service types.
+    for row in categories:
+        db.add(
+            MaintenanceCategory(
+                **_columns(
+                    MaintenanceCategory,
+                    row,
+                    id=uuid.uuid4(),
+                    household_id=household,
+                    version=1,
+                )
+            )
         )
-        db.add(record)
-        records_by_new_id[new_id] = record
+
+    # 5. Service records. A record's schedule_id and a reminder's
+    # last_completed_record_id point at each other, so records go in first without
+    # it and step 7 sets it. service_tags and dismissed_at are phone-only fields
+    # with no server column, so _columns never sees them.
+    for row in records:
+        new_id = record_ids[row["id"]]
+        db.add(
+            MaintenanceRecord(
+                **_columns(
+                    MaintenanceRecord,
+                    row,
+                    id=new_id,
+                    household_id=household,
+                    version=1,
+                    asset_id=asset_ids[row["asset_id"]],
+                )
+            )
+        )
     await db.flush()
 
-    # 3. Maintenance schedules -- asset_id and last_completed_record_id both
-    # resolvable now (assets and records already exist).
-    for row in bundle.get("maintenance_schedules", []):
+    # 6. Reminders.
+    for row in schedules:
         db.add(
             MaintenanceSchedule(
-                id=schedule_id_map[row["id"]],
-                household_id=principal.household_id,
-                asset_id=asset_id_map[row["asset_id"]],
-                name=row["name"],
-                interval_type=row["interval_type"],
-                interval_days=row.get("interval_days"),
-                interval_usage_amount=row.get("interval_usage_amount"),
-                usage_field=row.get("usage_field"),
-                anchor_date=_parse_date(row.get("anchor_date")),
-                anchor_usage_value=row.get("anchor_usage_value"),
-                last_completed_record_id=record_id_map.get(row["last_completed_record_id"])
-                if row.get("last_completed_record_id")
-                else None,
-                active=row.get("active", True),
-                # dismissed_at is mobile-only bookkeeping (see
-                # MaintenanceScheduleExportRow's doc comment) -- no backend
-                # column.
-                version=1,
-                created_at=_parse_datetime(row["created_at"]),
-                updated_at=_parse_datetime(row["updated_at"]),
+                **_columns(
+                    MaintenanceSchedule,
+                    row,
+                    id=schedule_ids[row["id"]],
+                    household_id=household,
+                    version=1,
+                    asset_id=asset_ids[row["asset_id"]],
+                    last_completed_record_id=remap(
+                        record_ids, row.get("last_completed_record_id")
+                    ),
+                )
             )
         )
     await db.flush()
 
-    # 4. Patch schedule_id back onto records now that schedules exist.
-    for row in bundle.get("maintenance_records", []):
+    # 7. Each record's reminder, now that reminders exist. A plain UPDATE that sets
+    # updated_at back to the backup's value: the ORM's onupdate would otherwise
+    # stamp the record with today's date.
+    for row in records:
         if row.get("schedule_id"):
-            records_by_new_id[record_id_map[row["id"]]].schedule_id = schedule_id_map.get(row["schedule_id"])
+            await db.execute(
+                update(MaintenanceRecord)
+                .where(MaintenanceRecord.id == record_ids[row["id"]])
+                .values(
+                    schedule_id=remap(schedule_ids, row["schedule_id"]),
+                    updated_at=_parse_datetime(row["updated_at"]),
+                )
+            )
 
-    # 5. Fuel logs -- no cross-references besides asset_id.
-    for row in bundle.get("fuel_logs", []):
+    # 8. Fill-ups and trips.
+    for row in fuel_logs:
         db.add(
             FuelLog(
-                id=fuel_log_id_map[row["id"]],
-                household_id=principal.household_id,
-                asset_id=asset_id_map[row["asset_id"]],
-                performed_at=_parse_date(row["performed_at"]),
-                odometer_reading=row.get("odometer_reading"),
-                # .get, not ["gallons"]: the column is nullable now, so a
-                # backup taken after that change can legitimately omit it and
-                # a KeyError here would fail the whole restore.
-                gallons=_parse_decimal(row.get("gallons")),
-                cost_per_gallon=_parse_decimal(row.get("cost_per_gallon")),
-                total_cost=_parse_decimal(row.get("total_cost")),
-                currency=row.get("currency", "USD"),
-                is_fill_up=row.get("is_fill_up", True),
-                mpg=_parse_decimal(row.get("mpg")),
-                octane=row.get("octane"),
-                cetane=row.get("cetane"),
-                gas_brand=row.get("gas_brand"),
-                location=row.get("location"),
-                notes=row.get("notes"),
-                additive=row.get("additive"),
-                version=1,
-                created_at=_parse_datetime(row["created_at"]),
-                updated_at=_parse_datetime(row["updated_at"]),
+                **_columns(
+                    FuelLog,
+                    row,
+                    id=fuel_log_ids[row["id"]],
+                    household_id=household,
+                    version=1,
+                    asset_id=asset_ids[row["asset_id"]],
+                )
             )
         )
-
-    # 6. Attachments -- upload each file's bytes to this deployment's own
-    # storage backend (never trusts the backup's storage_key/backend, which
-    # point at wherever the backup originally came from) and link it to its
-    # already-remapped entity.
-    restored_attachment_count = 0
-    skipped_attachment_count = 0
-    asset_photo_patches: dict[uuid.UUID, uuid.UUID] = {}
-    for row in bundle.get("attachments", []):
-        entity_type = row["entity_type"]
-        if entity_type not in _RESTORABLE_ATTACHMENT_KINDS:
-            skipped_attachment_count += 1
-            continue
-        data = attachment_files.get(row["id"])
-        if data is None:
-            # JSON row present but no matching file in the archive -- the
-            # backup was made without "include attachments"; skip quietly,
-            # the row's data.json entry is metadata-only in that case.
-            skipped_attachment_count += 1
-            continue
-
-        new_attachment_id = attachment_id_map[row["id"]]
-        storage_key = f"{principal.household_id}/{new_attachment_id}/{row['original_filename']}"
-        await storage.put(storage_key, data)
+    for row in trip_logs:
         db.add(
-            Attachment(
-                id=new_attachment_id,
-                household_id=principal.household_id,
-                original_filename=row["original_filename"],
-                content_type=row["content_type"],
-                size_bytes=len(data),
-                storage_backend=StorageBackendType.LOCAL_DISK
-                if storage.__class__.__name__ == "LocalDiskStorage"
-                else StorageBackendType.S3,
-                storage_key=storage_key,
-                # Recomputed from the actual restored bytes rather than
-                # trusted from the backup -- matches upload_attachment's own
-                # behavior, and catches any transport corruption.
-                sha256=hashlib.sha256(data).hexdigest(),
-                captured_at=_parse_datetime(row.get("captured_at")),
-                version=1,
-                created_at=_parse_datetime(row["created_at"]),
-                updated_at=_parse_datetime(row["updated_at"]),
+            TripLog(
+                **_columns(
+                    TripLog,
+                    row,
+                    id=trip_log_ids[row["id"]],
+                    household_id=household,
+                    version=1,
+                    asset_id=asset_ids[row["asset_id"]],
+                )
             )
         )
-        restored_attachment_count += 1
+    await db.flush()
 
-        if entity_type == "asset":
-            asset_photo_patches[asset_id_map[row["entity_id"]]] = new_attachment_id
+    # 9. Link each file to its record, fill-up, trip or Library.
+    for entity_type, owner, attachment_id in links:
+        if entity_type == "asset_document":
+            db.add(
+                AssetAttachment(
+                    id=uuid.uuid4(), asset_id=owner, attachment_id=attachment_id
+                )
+            )
         elif entity_type == "maintenance_record":
             db.add(
                 RecordAttachment(
-                    id=uuid.uuid4(),
-                    record_id=record_id_map[row["entity_id"]],
-                    attachment_id=new_attachment_id,
+                    id=uuid.uuid4(), record_id=owner, attachment_id=attachment_id
                 )
             )
-    await db.flush()
-
-    # 7. Patch asset photo pointers now that attachments exist.
-    if asset_photo_patches:
-        result = await db.execute(select(Asset).where(Asset.id.in_(asset_photo_patches.keys())))
-        for asset in result.scalars().all():
-            asset.photo_attachment_id = asset_photo_patches[asset.id]
+        elif entity_type == "fuel_log":
+            db.add(
+                FuelLogAttachment(
+                    id=uuid.uuid4(), fuel_log_id=owner, attachment_id=attachment_id
+                )
+            )
+        else:
+            db.add(
+                TripLogAttachment(
+                    id=uuid.uuid4(), trip_log_id=owner, attachment_id=attachment_id
+                )
+            )
 
     await db.commit()
 
     return RestoreSummary(
-        assets=len(asset_id_map),
-        fuel_logs=len(fuel_log_id_map),
-        maintenance_records=len(record_id_map),
-        maintenance_schedules=len(schedule_id_map),
+        assets=len(asset_ids),
+        fuel_logs=len(fuel_log_ids),
+        maintenance_records=len(record_ids),
+        maintenance_schedules=len(schedule_ids),
+        trip_logs=len(trip_log_ids),
+        maintenance_categories=len(categories),
         attachments=restored_attachment_count,
         skipped_attachments=skipped_attachment_count,
     )
