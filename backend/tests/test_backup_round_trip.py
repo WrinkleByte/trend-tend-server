@@ -22,10 +22,12 @@ restore carry it, or it's named as deliberately left out.
 import hashlib
 import io
 import json
+import os
 import uuid
 import zipfile
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 
 from sqlalchemy import (
     Boolean,
@@ -487,6 +489,9 @@ async def test_household_survives_web_export_and_restore(client, db_session):
     await _seed_household(db_session, original["household"])
 
     backup = await _web_export(client, original["headers"])
+    if os.environ.get("WB_SAVE_WEB_BACKUP"):
+        # For the phones' test: a real web-format backup to restore there too.
+        Path(os.environ["WB_SAVE_WEB_BACKUP"]).write_bytes(backup)
     response = await client.post(
         "/api/v1/import/restore",
         headers=restored["headers"],
