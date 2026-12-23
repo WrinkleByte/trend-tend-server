@@ -17,6 +17,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    version: "1.12.1",
+    date: "2026-12-22",
+    summary:
+      "Metric and UK units everywhere on the web, with L/100 km as an option, and fill-ups in litres saved correctly. Export now includes every file, Library documents and trip photos too.",
+  },
+  {
     version: "1.12.0",
     date: "2026-12-18",
     summary:
