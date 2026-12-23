@@ -91,3 +91,8 @@ export function previewInvite(token: string): Promise<InvitePreview> {
 export function acceptInvite(token: string): Promise<TokenResponse> {
   return apiFetch("/households/invites/accept", { method: "POST", body: JSON.stringify({ token }) });
 }
+
+/** Owners only: the household-wide defaults every phone uses unless it chooses otherwise. "" clears the currency. */
+export function updateHouseholdSettings(change: { unit_system?: string; currency?: string }): Promise<Household> {
+  return apiFetch("/households/me/settings", { method: "PATCH", body: JSON.stringify(change) });
+}
