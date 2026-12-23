@@ -9,6 +9,8 @@ import { useAuthStore } from "../../auth/authStore";
 import { StatusMessage } from "../../components/StatusMessage";
 import { useSetupStatus } from "./useSetupStatus";
 import { LegalNotice } from "../../components/LegalNotice";
+import { t } from "../../i18n/index.ts";
+import { tr } from "../../i18n/rich.tsx";
 
 export function LoginPage() {
   const { data: setupStatus } = useSetupStatus();
@@ -30,7 +32,7 @@ export function LoginPage() {
       setAccessToken(tokens.access_token);
       navigate(next);
     } catch (err) {
-      setError(err instanceof ApiError && err.status === 401 ? "Invalid email or password." : "Something went wrong.");
+      setError(err instanceof ApiError && err.status === 401 ? t("Invalid email or password.") : t("Something went wrong."));
     } finally {
       setSubmitting(false);
     }
@@ -39,21 +41,21 @@ export function LoginPage() {
   return (
     <div className="auth-page">
       <form className="auth-form" onSubmit={handleSubmit}>
-        <h1>Log in</h1>
+        <h1>{t("Log in")}</h1>
         {error && <StatusMessage>{error}</StatusMessage>}
         <label>
-          Email
+          {t("Email")}
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
         <label>
-          Password
+          {t("Password")}
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         </label>
         <button type="submit" disabled={submitting}>
-          {submitting ? "Logging in…" : "Log in"}
+          {submitting ? t("Logging in…") : t("Log in")}
         </button>
         <p>
-          <Link to="/forgot-password">Forgot password?</Link>
+          <Link to="/forgot-password">{t("Forgot password?")}</Link>
         </p>
         {/* Hidden rather than disabled when signups are closed: there is no
             self-service route to offer, and an invited user reaches /join
@@ -62,7 +64,7 @@ export function LoginPage() {
             flicker in on an ordinary open instance. */}
         {setupStatus?.allow_self_registration !== false && (
           <p>
-            No account? <Link to="/register">Register</Link>
+            {tr("No account? {link}", { link: <Link to="/register">{t("Register")}</Link> })}
           </p>
         )}
       </form>

@@ -4,6 +4,7 @@
 import { useId } from "react";
 import { GridField } from "../../components/GridField";
 import type { ServiceDefaults } from "../../api/types";
+import { plural, t } from "../../i18n/index.ts";
 
 /** Service Defaults on the asset's Details tab, next to the other detail fields
  * and committed by the same Save button.
@@ -28,49 +29,49 @@ type Patch = Partial<ServiceDefaults>;
 type Field = { key: FieldKey; label: string; placeholder?: string };
 
 const OIL_AND_FILTERS: Field[] = [
-  { key: "default_oil_viscosity", label: "Oil viscosity", placeholder: "e.g. 5W-30" },
-  { key: "default_oil_formulation", label: "Oil formulation", placeholder: "e.g. Full Synthetic" },
-  { key: "default_oil_capacity", label: "Oil capacity", placeholder: "e.g. 6 qt" },
-  { key: "default_motor_oil_brand", label: "Motor oil brand", placeholder: "e.g. Shell, Pennzoil, Mopar" },
-  { key: "default_oil_filter_part_number", label: "Oil filter part", placeholder: "e.g. 3600" },
-  { key: "default_oil_filter_brand", label: "Oil filter brand", placeholder: "e.g. Fram, K&N" },
-  { key: "default_air_filter_part_number", label: "Air filter part", placeholder: "e.g. TA1093" },
-  { key: "default_air_filter_brand", label: "Air filter brand", placeholder: "e.g. K&N" },
-  { key: "default_fuel_filter_part_number", label: "Fuel filter part", placeholder: "e.g. 2R-2451" },
-  { key: "default_fuel_filter_brand", label: "Fuel filter brand", placeholder: "e.g. Kohler" },
+  { key: "default_oil_viscosity", label: t("Oil viscosity"), placeholder: "e.g. 5W-30" },
+  { key: "default_oil_formulation", label: t("Oil formulation"), placeholder: t("e.g. Full Synthetic") },
+  { key: "default_oil_capacity", label: t("Oil capacity"), placeholder: t("e.g. 6 qt") },
+  { key: "default_motor_oil_brand", label: t("Motor oil brand"), placeholder: t("e.g. Shell, Pennzoil, Mopar") },
+  { key: "default_oil_filter_part_number", label: t("Oil filter part"), placeholder: "e.g. 3600" },
+  { key: "default_oil_filter_brand", label: t("Oil filter brand"), placeholder: t("e.g. Fram, K&N") },
+  { key: "default_air_filter_part_number", label: t("Air filter part"), placeholder: t("e.g. TA1093") },
+  { key: "default_air_filter_brand", label: t("Air filter brand"), placeholder: "e.g. K&N" },
+  { key: "default_fuel_filter_part_number", label: t("Fuel filter part"), placeholder: "e.g. 2R-2451" },
+  { key: "default_fuel_filter_brand", label: t("Fuel filter brand"), placeholder: t("e.g. Kohler") },
 ];
 
 const EQUIPMENT_FLUIDS: Field[] = [
-  { key: "default_hydraulic_fluid_type", label: "Hydraulic fluid", placeholder: "e.g. AW32" },
-  { key: "default_hydraulic_fluid_capacity", label: "Hydraulic capacity", placeholder: "e.g. 12 qt" },
+  { key: "default_hydraulic_fluid_type", label: t("Hydraulic fluid"), placeholder: t("e.g. AW32") },
+  { key: "default_hydraulic_fluid_capacity", label: t("Hydraulic capacity"), placeholder: t("e.g. 12 qt") },
 ];
 
 const HOME_FILTERS: Field[] = [
-  { key: "default_hvac_filter_size", label: "HVAC filter size", placeholder: "e.g. 20x25x1" },
-  { key: "default_hvac_filter_brand", label: "HVAC filter brand", placeholder: "e.g. FilterBuy" },
-  { key: "default_water_filter_cartridge", label: "Water filter cartridge", placeholder: "e.g. RPWL203U" },
-  { key: "default_water_filter_brand", label: "Water filter brand", placeholder: "e.g. GE" },
+  { key: "default_hvac_filter_size", label: t("HVAC filter size"), placeholder: "e.g. 20x25x1" },
+  { key: "default_hvac_filter_brand", label: t("HVAC filter brand"), placeholder: t("e.g. FilterBuy") },
+  { key: "default_water_filter_cartridge", label: t("Water filter cartridge"), placeholder: t("e.g. RPWL203U") },
+  { key: "default_water_filter_brand", label: t("Water filter brand"), placeholder: t("e.g. GE") },
 ];
 
 const VEHICLE_DRIVETRAIN: Field[] = [
-  { key: "default_transmission_fluid_type", label: "Transmission fluid", placeholder: "e.g. ATF+4" },
-  { key: "default_transmission_filter_part_number", label: "Transmission filter part" },
-  { key: "default_transmission_fluid_capacity", label: "Transmission capacity", placeholder: "e.g. 12 qt" },
-  { key: "default_coolant_type", label: "Coolant type", placeholder: "e.g. OAT" },
-  { key: "default_differential_front_fluid_type", label: "Front differential fluid", placeholder: "e.g. 75W-90" },
-  { key: "default_differential_front_capacity", label: "Front differential capacity" },
-  { key: "default_differential_rear_fluid_type", label: "Rear differential fluid", placeholder: "e.g. 75W-90" },
-  { key: "default_differential_rear_capacity", label: "Rear differential capacity" },
+  { key: "default_transmission_fluid_type", label: t("Transmission fluid"), placeholder: t("e.g. ATF+4") },
+  { key: "default_transmission_filter_part_number", label: t("Transmission filter part") },
+  { key: "default_transmission_fluid_capacity", label: t("Transmission capacity"), placeholder: t("e.g. 12 qt") },
+  { key: "default_coolant_type", label: t("Coolant type"), placeholder: t("e.g. OAT") },
+  { key: "default_differential_front_fluid_type", label: t("Front differential fluid"), placeholder: "e.g. 75W-90" },
+  { key: "default_differential_front_capacity", label: t("Front differential capacity") },
+  { key: "default_differential_rear_fluid_type", label: t("Rear differential fluid"), placeholder: "e.g. 75W-90" },
+  { key: "default_differential_rear_capacity", label: t("Rear differential capacity") },
 ];
 
 /** One wire schema for every serviced type; which subset a screen offers is the
  * per-type decision (the backend says the same in ServiceDefaultsIn). */
 function groupsFor(assetType: string): { title: string; fields: Field[] }[] {
   if (assetType === "vehicle")
-    return [{ title: "Oil and filters", fields: OIL_AND_FILTERS }, { title: "Drivetrain and coolants", fields: VEHICLE_DRIVETRAIN }];
+    return [{ title: t("Oil and filters"), fields: OIL_AND_FILTERS }, { title: t("Drivetrain and coolants"), fields: VEHICLE_DRIVETRAIN }];
   if (assetType === "equipment")
-    return [{ title: "Oil and filters", fields: OIL_AND_FILTERS }, { title: "Other fluids", fields: EQUIPMENT_FLUIDS }];
-  if (assetType === "property" || assetType === "home_system") return [{ title: "Home filters", fields: HOME_FILTERS }];
+    return [{ title: t("Oil and filters"), fields: OIL_AND_FILTERS }, { title: t("Other fluids"), fields: EQUIPMENT_FLUIDS }];
+  if (assetType === "property" || assetType === "home_system") return [{ title: t("Home filters"), fields: HOME_FILTERS }];
   return [];
 }
 
@@ -87,15 +88,15 @@ function DexosField({
   const current = value == null ? "" : value ? "yes" : "no";
   return (
     <div className="field-full">
-      <label htmlFor={id}>Oil meets dexos</label>
+      <label htmlFor={id}>{t("Oil meets dexos")}</label>
       <select
         id={id}
         value={current}
         onChange={(e) => onChange({ default_oil_meets_dexos: e.target.value === "" ? null : e.target.value === "yes" })}
       >
-        <option value="">Not set</option>
-        <option value="yes">Yes</option>
-        <option value="no">No</option>
+        <option value="">{t("Not set")}</option>
+        <option value="yes">{t("Yes")}</option>
+        <option value="no">{t("No")}</option>
       </select>
     </div>
   );
@@ -120,11 +121,15 @@ export function ServiceDefaultsFields({
 
   return (
     <>
-      <h2 style={{ marginTop: 24 }}>Service Defaults</h2>
+      <h2 style={{ marginTop: 24 }}>{t("Service Defaults")}</h2>
       <p className="field-hint">
         {stored > 0
-          ? `${stored} remembered ${stored === 1 ? "spec" : "specs"} — prefilled into new maintenance records and used to build shopping links. Clear a box to unset it.`
-          : "Nothing remembered for this asset yet. Fill these in and new maintenance records start prefilled."}
+          ? plural(
+              stored,
+              "{n} remembered spec — prefilled into new maintenance records and used to build shopping links. Clear a box to unset it.",
+              "{n} remembered specs — prefilled into new maintenance records and used to build shopping links. Clear a box to unset it.",
+            )
+          : t("Nothing remembered for this asset yet. Fill these in and new maintenance records start prefilled.")}
       </p>
       {groups.map((group) => (
         <div key={group.title}>

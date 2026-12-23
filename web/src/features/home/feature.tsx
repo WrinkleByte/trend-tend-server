@@ -3,9 +3,10 @@
 
 import type { FeatureModule } from "../../app/featureTypes";
 import { HomePage } from "./HomePage";
+import { t } from "../../i18n/index.ts";
 
 export const homeFeature: FeatureModule = {
   id: "home",
-  nav: { to: "/", label: "Home", icon: "home", placement: "primary", end: true },
+  nav: { to: "/", label: t("Home"), icon: "home", placement: "primary", end: true },
   routes: [{ path: "/", element: <HomePage /> }],
 };

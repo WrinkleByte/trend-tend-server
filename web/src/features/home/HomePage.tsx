@@ -15,19 +15,27 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { formatDate, formatMoney } from "../../lib/format";
 import { effectiveUnitSystem, usageForDisplay, usageLabel } from "../../lib/units";
 import { computeAlerts, displayCategory, type ScheduleAlert } from "../schedules/maintenanceAlerts";
+import { plural, t } from "../../i18n/index.ts";
+import { tr } from "../../i18n/rich.tsx";
 
 function dueText(alert: ScheduleAlert, asset: Asset, household: unknown): string {
   const units = effectiveUnitSystem(asset.vehicle_details?.unit_system_override, household);
   const parts: string[] = [];
   if (alert.daysUntilDue != null) {
     const d = alert.daysUntilDue;
-    parts.push(d < 0 ? `${-d} day${-d === 1 ? "" : "s"} overdue` : d === 0 ? "Due today" : `Due in ${d} day${d === 1 ? "" : "s"}`);
+    parts.push(
+      d < 0
+        ? plural(-d, "{n} day overdue", "{n} days overdue")
+        : d === 0
+          ? t("Due today")
+          : plural(d, "Due in {n} day", "Due in {n} days"),
+    );
   }
   if (alert.usageUntilDue != null) {
     // Stored in miles (hours for equipment); shown in the asset's units.
     const u = usageForDisplay(alert.usageUntilDue, asset.asset_type, units);
     const label = usageLabel(asset.asset_type, units);
-    parts.push(u < 0 ? `${(-u).toLocaleString()} ${label} overdue` : `Due in ${u.toLocaleString()} ${label}`);
+    parts.push(u < 0 ? t("{n} {unit} overdue", { n: -u, unit: label }) : t("Due in {n} {unit}", { n: u, unit: label }));
   }
   return parts.join(" · ");
 }
@@ -48,7 +56,7 @@ export function HomePage() {
   const { data: records } = useQuery({ queryKey: ["maintenance-records"], queryFn: () => listMaintenanceRecords() });
   const { data: fuelLogs } = useQuery({ queryKey: ["fuel-logs"], queryFn: () => listFuelLogs() });
 
-  if (!assets || !schedules || !records || !fuelLogs) return <p>Loading…</p>;
+  if (!assets || !schedules || !records || !fuelLogs) return <p>{t("Loading…")}</p>;
 
   const active = assets.filter((a) => a.status === "active");
   const byId = new Map<string, Asset>(assets.map((a) => [a.id, a]));
@@ -89,7 +97,7 @@ export function HomePage() {
       id: f.id,
       assetId: f.asset_id,
       date: f.performed_at,
-      label: "Fuel",
+      label: t("Fuel"),
       cost: f.total_cost,
       tab: "fuel",
     })),
@@ -102,10 +110,12 @@ export function HomePage() {
   if (assets.length === 0) {
     return (
       <div>
-        <PageHeader title={household ? household.name : "Home"} />
-        <EmptyState title="Nothing here yet">
-          Add your first vehicle, piece of equipment or property on the <Link to="/inventory">Assets</Link> page, or bring
-          records in from another app under <Link to="/data/import">Import &amp; export</Link>.
+        <PageHeader title={household ? household.name : t("Home")} />
+        <EmptyState title={t("Nothing here yet")}>
+          {tr("Add your first vehicle, piece of equipment or property on the {assets} page, or bring records in from another app under {import}.", {
+            assets: <Link to="/inventory">{t("Assets")}</Link>,
+            import: <Link to="/data/import">{t("Import & export")}</Link>,
+          })}
         </EmptyState>
       </div>
     );
@@ -113,33 +123,33 @@ export function HomePage() {
 
   return (
     <div>
-      <PageHeader title={household ? household.name : "Home"} subtitle="What needs attention across your household." />
+      <PageHeader title={household ? household.name : t("Home")} subtitle={t("What needs attention across your household.")} />
 
       <div className="stat-row">
         <Link to="/inventory" className="stat-tile">
-          <span className="stat-label">Active assets</span>
+          <span className="stat-label">{t("Active assets")}</span>
           <span className="stat-value">{active.length}</span>
         </Link>
         <div className={`stat-tile${overdueCount ? " stat-tile-alert" : ""}`}>
-          <span className="stat-label">Due or overdue</span>
+          <span className="stat-label">{t("Due or overdue")}</span>
           <span className="stat-value">{due.length}</span>
         </div>
         <div className="stat-tile">
-          <span className="stat-label">Service · 12 months</span>
+          <span className="stat-label">{t("Service · 12 months")}</span>
           <span className="stat-value">{formatMoney(serviceSpend)}</span>
         </div>
         <div className="stat-tile">
-          <span className="stat-label">Fuel · 12 months</span>
+          <span className="stat-label">{t("Fuel · 12 months")}</span>
           <span className="stat-value">{formatMoney(fuelSpend)}</span>
         </div>
       </div>
 
       <div className="home-grid">
         <section className="panel">
-          <h2>Needs attention</h2>
+          <h2>{t("Needs attention")}</h2>
           {due.length === 0 ? (
             <p className="quiet-line">
-              <Icon name="check" size={18} /> Nothing is due right now.
+              <Icon name="check" size={18} />  {t("Nothing is due right now.")}
             </p>
           ) : (
             <ul className="row-list">
@@ -161,7 +171,7 @@ export function HomePage() {
 
           {comingUp.length > 0 && (
             <>
-              <h3 className="panel-subheading">Coming up</h3>
+              <h3 className="panel-subheading">{t("Coming up")}</h3>
               <ul className="row-list">
                 {comingUp.map((s) => (
                   <li key={s.id}>
@@ -182,9 +192,9 @@ export function HomePage() {
         </section>
 
         <section className="panel">
-          <h2>Recent activity</h2>
+          <h2>{t("Recent activity")}</h2>
           {recent.length === 0 ? (
-            <p className="quiet-line">No service or fuel has been logged yet.</p>
+            <p className="quiet-line">{t("No service or fuel has been logged yet.")}</p>
           ) : (
             <ul className="row-list">
               {recent.map((item) => (

@@ -17,6 +17,8 @@ import {
 import type { MaintenanceRecord } from "../../api/types";
 import { WHOLE_NUMBER_INPUT } from "../../components/wholeNumberInput";
 import { distanceLabel, usageForDisplay, usageLabel, usageToStored, type UnitSystem } from "../../lib/units";
+import { plural, t } from "../../i18n/index.ts";
+import { formatDate } from "../../lib/format";
 
 type ExpandedMode = "perform" | "existing";
 
@@ -38,13 +40,19 @@ function dueText(alert: ScheduleAlert, assetType: string, units: UnitSystem): st
   const parts: string[] = [];
   if (alert.daysUntilDue != null) {
     const d = alert.daysUntilDue;
-    parts.push(d < 0 ? `Overdue by ${-d} day${-d === 1 ? "" : "s"}` : d === 0 ? "Due today" : `Due in ${d} day${d === 1 ? "" : "s"}`);
+    parts.push(
+      d < 0
+        ? plural(-d, "Overdue by {n} day", "Overdue by {n} days")
+        : d === 0
+          ? t("Due today")
+          : plural(d, "Due in {n} day", "Due in {n} days"),
+    );
   }
   if (alert.usageUntilDue != null) {
     // Stored in miles (hours for equipment); shown in the asset's units.
     const u = usageForDisplay(alert.usageUntilDue, assetType, units);
     const label = usageLabel(assetType, units);
-    parts.push(u < 0 ? `Overdue by ${(-u).toLocaleString()} ${label}` : `Due in ${u.toLocaleString()} ${label}`);
+    parts.push(u < 0 ? t("Overdue by {n} {unit}", { n: -u, unit: label }) : t("Due in {n} {unit}", { n: u, unit: label }));
   }
   return parts.join(" · ");
 }
@@ -156,7 +164,7 @@ export function MaintenanceAlertsSection({
 
   return (
     <section>
-      <h2>Alerts</h2>
+      <h2>{t("Alerts")}</h2>
       <ul className="alert-list">
         {alerts.map((alert) => {
           const schedule = alert.schedule;
@@ -171,16 +179,16 @@ export function MaintenanceAlertsSection({
               <div className="alert-row">
                 <span className="alert-name">{schedule.name}</span>
                 <span className="alert-due">{dueText(alert, assetType, units)}</span>
-                <span className="badge">{alert.severity === "overdue" ? "Overdue" : "Due soon"}</span>
+                <span className="badge">{alert.severity === "overdue" ? t("Overdue") : t("Due soon")}</span>
                 <div className="alert-actions">
                   <button type="button" onClick={() => toggleExpand(schedule.id, "perform")}>
-                    Mark as Performed
+                    {t("Mark as Performed")}
                   </button>
                   <button type="button" onClick={() => toggleExpand(schedule.id, "existing")}>
-                    Select Existing
+                    {t("Select Existing")}
                   </button>
                   <button type="button" onClick={() => dismissMutation.mutate(schedule.id)} disabled={dismissMutation.isPending}>
-                    Ignore
+                    {t("Ignore")}
                   </button>
                 </div>
               </div>
@@ -190,12 +198,12 @@ export function MaintenanceAlertsSection({
                   <input type="date" value={performedAt} onChange={(e) => setPerformedAt(e.target.value)} required />
                   <input
                     {...WHOLE_NUMBER_INPUT}
-                    placeholder={assetType === "equipment" ? "Hours (optional)" : `Odometer (${distanceLabel(units)}, optional)`}
+                    placeholder={assetType === "equipment" ? t("Hours (optional)") : t("Odometer ({unit}, optional)", { unit: distanceLabel(units) })}
                     value={odometer}
                     onChange={(e) => setOdometer(e.target.value)}
                   />
                   <button type="submit" disabled={markPerformedMutation.isPending}>
-                    Save
+                    {t("Save")}
                   </button>
                 </form>
               )}
@@ -209,19 +217,19 @@ export function MaintenanceAlertsSection({
                         onClick={() => clearViaExistingMutation.mutate({ scheduleId: schedule.id, record })}
                         disabled={clearViaExistingMutation.isPending}
                       >
-                        {record.performed_at} — {displayCategory(record.category, record.custom_category)}
+                        {formatDate(record.performed_at)} — {displayCategory(record.category, record.custom_category)}
                         {record.description ? `: ${record.description}` : ""}
                       </button>
                     </li>
                   ))}
-                  {matchingRecords.length === 0 && <p>No existing records for this asset yet.</p>}
+                  {matchingRecords.length === 0 && <p>{t("No existing records for this asset yet.")}</p>}
                 </ul>
               )}
             </li>
           );
         })}
       </ul>
-      {alerts.length === 0 && <p>No maintenance due right now.</p>}
+      {alerts.length === 0 && <p>{t("No maintenance due right now.")}</p>}
     </section>
   );
 }

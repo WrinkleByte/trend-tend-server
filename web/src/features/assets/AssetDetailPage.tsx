@@ -23,8 +23,9 @@ import { CostsSection } from "./CostsSection";
 import { ServiceDefaultsFields } from "./ServiceDefaultsFields";
 import { FuelEconomyPanel } from "../trips/FuelEconomyChart";
 import { AssetProfilePhoto } from "./AssetProfilePhoto";
-import { ASSET_TYPES } from "./assetTypes";
+import { ASSET_TYPES, statusLabel } from "./assetTypes";
 import { WHOLE_NUMBER_INPUT } from "../../components/wholeNumberInput";
+import { locale, t } from "../../i18n/index.ts";
 
 export function AssetDetailPage() {
   const { id, tab } = useParams<{ id: string; tab?: string }>();
@@ -113,7 +114,7 @@ export function AssetDetailPage() {
   // at all -- lost a real vehicle's full history this way once (Vikunja
   // #34). Mirrors AdminHouseholdsSection.tsx's existing confirm() pattern.
   function handleDelete() {
-    if (window.confirm(`Permanently delete "${asset?.name}" and all its maintenance, fuel, and trip history? This cannot be undone.`)) {
+    if (window.confirm(t("Permanently delete \"{name}\" and all its maintenance, fuel, and trip history? This cannot be undone.", { name: asset?.name }))) {
       deleteMutation.mutate();
     }
   }
@@ -128,18 +129,18 @@ export function AssetDetailPage() {
     if (asset.status === "active") {
       if (
         window.confirm(
-          `Retire "${asset.name}"? This will move it to the retired section. You can still view its history, but it won't appear in active lists.`,
+          t("Retire \"{name}\"? This will move it to the retired section. You can still view its history, but it won't appear in active lists.", { name: asset.name }),
         )
       ) {
         // Optional, like the mobile apps' retire dialog: blank means it
         // wasn't sold (scrapped, given away). Dated today; the Sale section
         // of the form can change it afterwards.
-        const answer = window.prompt("What did it sell for? Leave blank if it wasn't sold.", "");
+        const answer = window.prompt(t("What did it sell for? Leave blank if it wasn't sold."), "");
         if (answer === null) return;
         const cleaned = answer.trim().replace(/^\$/, "").replace(/,/g, "");
         const price = cleaned === "" ? null : Number(cleaned);
         if (price !== null && (!Number.isFinite(price) || price < 0)) {
-          window.alert("Enter the sale price as a number, like 8500.");
+          window.alert(t("Enter the sale price as a number, like 8500."));
           return;
         }
         statusMutation.mutate({
@@ -150,8 +151,8 @@ export function AssetDetailPage() {
       }
     } else if (
       window.confirm(
-        `Restore "${asset.name}" to active? This will move it back to your active list.` +
-          (asset.sale_price != null ? " The recorded sale price will be cleared." : ""),
+        t("Restore \"{name}\" to active? This will move it back to your active list.", { name: asset.name }) +
+          (asset.sale_price != null ? " " + t("The recorded sale price will be cleared.") : ""),
       )
     ) {
       // Same as mobile: restoring means it wasn't sold after all.
@@ -159,7 +160,7 @@ export function AssetDetailPage() {
     }
   }
 
-  if (isLoading || !asset) return <p>Loading…</p>;
+  if (isLoading || !asset) return <p>{t("Loading…")}</p>;
 
   const assetTypeLabel = ASSET_TYPES.find((t) => t.value === asset.asset_type)?.label ?? asset.asset_type;
 
@@ -171,25 +172,25 @@ export function AssetDetailPage() {
   const base = `/assets/${asset.id}`;
   const isVehicle = asset.asset_type === "vehicle";
   const tabs: (TabItem & { key: string })[] = [
-    { key: "overview", to: base, label: "Overview", end: true },
-    { key: "service", to: `${base}/service`, label: "Service" },
+    { key: "overview", to: base, label: t("Overview"), end: true },
+    { key: "service", to: `${base}/service`, label: t("Service") },
     // Fill-ups for equipment too, as in the apps (hours or odometer: fuelReading.ts).
-    ...(isVehicle || asset.asset_type === "equipment" ? [{ key: "fuel", to: `${base}/fuel`, label: "Fuel" }] : []),
-    ...(isVehicle ? [{ key: "trips", to: `${base}/trips`, label: "Trips" }] : []),
-    { key: "costs", to: `${base}/costs`, label: "Costs" },
-    { key: "reminders", to: `${base}/reminders`, label: "Reminders" },
+    ...(isVehicle || asset.asset_type === "equipment" ? [{ key: "fuel", to: `${base}/fuel`, label: t("Fuel") }] : []),
+    ...(isVehicle ? [{ key: "trips", to: `${base}/trips`, label: t("Trips") }] : []),
+    { key: "costs", to: `${base}/costs`, label: t("Costs") },
+    { key: "reminders", to: `${base}/reminders`, label: t("Reminders") },
     // Every asset's Library (owner, 2026-12-17): manuals, receipts, warranties.
     // Was valuables-only as "Documents"; the path stays /documents for old links.
-    { key: "documents", to: `${base}/documents`, label: "Library" },
-    { key: "details", to: `${base}/details`, label: "Details" },
+    { key: "documents", to: `${base}/documents`, label: t("Library") },
+    { key: "details", to: `${base}/details`, label: t("Details") },
   ];
   const activeTab = tab ?? "overview";
   if (!tabs.some((t) => t.key === activeTab)) return <Navigate to={base} replace />;
 
   return (
     <div className="asset-detail-page">
-      <nav className="page-trail" aria-label="Breadcrumb">
-        <Link to="/inventory">Assets</Link>
+      <nav className="page-trail" aria-label={t("Breadcrumb")}>
+        <Link to="/inventory">{t("Assets")}</Link>
         <span aria-hidden="true">/</span>
       </nav>
       <header className="asset-header">
@@ -197,7 +198,7 @@ export function AssetDetailPage() {
           <div className="header-top-row">
             <span className="asset-type-badge">{assetTypeLabel}</span>
             <h1>{asset.name}</h1>
-            <span className={`status-pill status-${asset.status}`}>{asset.status}</span>
+            <span className={`status-pill status-${asset.status}`}>{statusLabel(asset.status)}</span>
           </div>
         </div>
         <div className="asset-header-right">
@@ -207,15 +208,15 @@ export function AssetDetailPage() {
             disabled={statusMutation.isPending}
             onClick={handleToggleStatus}
           >
-            {asset.status === "active" ? "Retire" : "Restore to Active"}
+            {asset.status === "active" ? t("Retire") : t("Restore to Active")}
           </button>
           <button type="button" className="danger" onClick={handleDelete} disabled={deleteMutation.isPending}>
-            Delete
+            {t("Delete")}
           </button>
         </div>
       </header>
 
-      <TabNav label="Asset sections" items={tabs} />
+      <TabNav label={t("Asset sections")} items={tabs} />
 
       {activeTab === "overview" && (
         <div className="asset-bottom">
@@ -235,18 +236,18 @@ export function AssetDetailPage() {
         <section className="asset-info-panel">
           <AssetProfilePhoto asset={asset} />
 
-          <h2>Information</h2>
+          <h2>{t("Information")}</h2>
           <div className="field-grid">
-            <GridField label="Name" value={form.name ?? ""} onChange={(v) => setForm({ ...form, name: v })} />
+            <GridField label={t("Name")} value={form.name ?? ""} onChange={(v) => setForm({ ...form, name: v })} />
             {(members?.length ?? 0) > 1 && (
               <div>
-                <label htmlFor="asset-owner">Owner</label>
+                <label htmlFor="asset-owner">{t("Owner")}</label>
                 <select
                   id="asset-owner"
                   value={form.owner_user_id ?? ""}
                   onChange={(e) => setForm({ ...form, owner_user_id: e.target.value || undefined })}
                 >
-                  <option value="">Unassigned</option>
+                  <option value="">{t("Unassigned")}</option>
                   {pickerMembers.map((m) => (
                     <option key={m.user_id} value={m.user_id}>
                       {pickerLabel(m)}
@@ -254,32 +255,31 @@ export function AssetDetailPage() {
                   ))}
                 </select>
                 <span className="field-hint">
-                  Only affects who sees this under &ldquo;Only show my stuff&rdquo;. Everyone in the
-                  household can still view and edit it.
+                  {t("Only affects who sees this under “Only show my stuff”. Everyone in the household can still view and edit it.")}
                 </span>
               </div>
             )}
             <div className="field-full">
-              <label>Notes</label>
+              <label>{t("Notes")}</label>
               <textarea
                 rows={4}
                 value={form.notes ?? ""}
-                placeholder="Add notes about this asset…"
+                placeholder={t("Add notes about this asset…")}
                 onChange={(e) => setForm({ ...form, notes: e.target.value || undefined })}
               />
             </div>
           </div>
 
-          <h2 style={{ marginTop: 24 }}>Purchase</h2>
+          <h2 style={{ marginTop: 24 }}>{t("Purchase")}</h2>
           <div className="field-grid">
             <GridField
-              label="Purchase date"
+              label={t("Purchase date")}
               type="date"
               value={form.purchase_date ?? ""}
               onChange={(v) => setForm({ ...form, purchase_date: v || undefined })}
             />
             <GridField
-              label="Purchase cost"
+              label={t("Purchase cost")}
               type="number"
               step="0.01"
               min="0"
@@ -291,21 +291,21 @@ export function AssetDetailPage() {
 
           {asset.status !== "active" && (
             <>
-              <h2 style={{ marginTop: 24 }}>Sale</h2>
+              <h2 style={{ marginTop: 24 }}>{t("Sale")}</h2>
               <div className="field-grid">
                 <GridField
-                  label="Sale date"
+                  label={t("Sale date")}
                   type="date"
                   value={form.sale_date ?? ""}
                   onChange={(v) => setForm({ ...form, sale_date: v || null })}
                 />
                 <GridField
-                  label="Sale price"
+                  label={t("Sale price")}
                   type="number"
                   step="0.01"
                   min="0"
                   value={form.sale_price ?? ""}
-                  placeholder="Not sold"
+                  placeholder={t("Not sold")}
                   onChange={(v) => setForm({ ...form, sale_price: v ? Number(v) : null })}
                 />
               </div>
@@ -314,23 +314,23 @@ export function AssetDetailPage() {
 
           {asset.asset_type === "vehicle" && (
             <>
-              <h2 style={{ marginTop: 24 }}>Vehicle details</h2>
+              <h2 style={{ marginTop: 24 }}>{t("Vehicle details")}</h2>
               <div className="field-grid field-compact">
                 <GridField
-                  label="Make"
+                  label={t("Make")}
                   value={form.vehicle_details?.make ?? ""}
                   onChange={(v) => setForm({ ...form, vehicle_details: { ...form.vehicle_details, make: v } })}
                 />
                 <GridField
-                  label="Model"
+                  label={t("Model")}
                   value={form.vehicle_details?.model ?? ""}
                   onChange={(v) => setForm({ ...form, vehicle_details: { ...form.vehicle_details, model: v } })}
                 />
                 <GridField
-                  label="Year"
+                  label={t("Year")}
                   type="number"
                   value={form.vehicle_details?.year ?? ""}
-                  placeholder="YYYY"
+                  placeholder={t("YYYY")}
                   onChange={(v) =>
                     setForm({
                       ...form,
@@ -339,7 +339,7 @@ export function AssetDetailPage() {
                   }
                 />
                 <GridField
-                  label="License plate"
+                  label={t("License plate")}
                   value={form.vehicle_details?.license_plate ?? ""}
                   onChange={(v) =>
                     setForm({ ...form, vehicle_details: { ...form.vehicle_details, license_plate: v } })
@@ -348,7 +348,7 @@ export function AssetDetailPage() {
                 {/* Its unit follows the asset's unit system; the old free-text "Mileage
                     unit" field only relabelled the number, which is always stored in miles. */}
                 <GridField
-                  label={`Current mileage (${distanceLabel(units)})`}
+                  label={t("Current mileage ({unit})", { unit: distanceLabel(units) })}
                   {...WHOLE_NUMBER_INPUT}
                   value={mileageText}
                   placeholder="0"
@@ -370,9 +370,9 @@ export function AssetDetailPage() {
                   }}
                 />
                 <GridField
-                  label="Fuel type"
+                  label={t("Fuel type")}
                   value={form.vehicle_details?.fuel_type ?? ""}
-                  placeholder="e.g. Gasoline"
+                  placeholder={t("e.g. Gasoline")}
                   onChange={(v) =>
                     setForm({ ...form, vehicle_details: { ...form.vehicle_details, fuel_type: v || null } })
                   }
@@ -383,31 +383,31 @@ export function AssetDetailPage() {
 
           {asset.asset_type === "equipment" && (
             <>
-              <h2 style={{ marginTop: 24 }}>Equipment details</h2>
+              <h2 style={{ marginTop: 24 }}>{t("Equipment details")}</h2>
               <div className="field-grid field-compact">
                 <GridField
-                  label="Manufacturer"
+                  label={t("Manufacturer")}
                   value={form.equipment_details?.manufacturer ?? ""}
                   onChange={(v) =>
                     setForm({ ...form, equipment_details: { ...form.equipment_details, manufacturer: v } })
                   }
                 />
                 <GridField
-                  label="Model number"
+                  label={t("Model number")}
                   value={form.equipment_details?.model_number ?? ""}
                   onChange={(v) =>
                     setForm({ ...form, equipment_details: { ...form.equipment_details, model_number: v } })
                   }
                 />
                 <GridField
-                  label="Serial number"
+                  label={t("Serial number")}
                   value={form.equipment_details?.serial_number ?? ""}
                   onChange={(v) =>
                     setForm({ ...form, equipment_details: { ...form.equipment_details, serial_number: v } })
                   }
                 />
                 <GridField
-                  label="Warranty expiration"
+                  label={t("Warranty expiration")}
                   type="date"
                   value={form.equipment_details?.warranty_expiration ?? ""}
                   onChange={(v) =>
@@ -418,7 +418,7 @@ export function AssetDetailPage() {
                   }
                 />
                 <div className="form-field">
-                  <label htmlFor="equipment-fuel-reading">Fill-ups record</label>
+                  <label htmlFor="equipment-fuel-reading">{t("Fill-ups record")}</label>
                   <select
                     id="equipment-fuel-reading"
                     value={form.equipment_details?.fuel_reading_unit === "odometer" ? "odometer" : "hours"}
@@ -429,8 +429,8 @@ export function AssetDetailPage() {
                       })
                     }
                   >
-                    <option value="hours">Hours</option>
-                    <option value="odometer">Odometer (miles, with MPG)</option>
+                    <option value="hours">{t("Hours")}</option>
+                    <option value="odometer">{t("Odometer (miles, with MPG)")}</option>
                   </select>
                 </div>
               </div>
@@ -439,31 +439,31 @@ export function AssetDetailPage() {
 
           {asset.asset_type === "valuable" && (
             <>
-              <h2 style={{ marginTop: 24 }}>Valuable details</h2>
+              <h2 style={{ marginTop: 24 }}>{t("Valuable details")}</h2>
               <div className="field-grid field-compact">
                 <GridField
-                  label="Manufacturer"
+                  label={t("Manufacturer")}
                   value={form.valuable_details?.manufacturer ?? ""}
                   onChange={(v) =>
                     setForm({ ...form, valuable_details: { ...form.valuable_details, manufacturer: v } })
                   }
                 />
                 <GridField
-                  label="Model number"
+                  label={t("Model number")}
                   value={form.valuable_details?.model_number ?? ""}
                   onChange={(v) =>
                     setForm({ ...form, valuable_details: { ...form.valuable_details, model_number: v } })
                   }
                 />
                 <GridField
-                  label="Serial number"
+                  label={t("Serial number")}
                   value={form.valuable_details?.serial_number ?? ""}
                   onChange={(v) =>
                     setForm({ ...form, valuable_details: { ...form.valuable_details, serial_number: v } })
                   }
                 />
                 <GridField
-                  label="Warranty expiration"
+                  label={t("Warranty expiration")}
                   type="date"
                   value={form.valuable_details?.warranty_expiration ?? ""}
                   onChange={(v) =>
@@ -474,14 +474,14 @@ export function AssetDetailPage() {
                   }
                 />
                 <GridField
-                  label="Store / purchased at"
+                  label={t("Store / purchased at")}
                   value={form.valuable_details?.purchase_location ?? ""}
                   onChange={(v) =>
                     setForm({ ...form, valuable_details: { ...form.valuable_details, purchase_location: v || null } })
                   }
                 />
                 <div className="field-full">
-                  <label>Located at</label>
+                  <label>{t("Located at")}</label>
                   <select
                     value={form.valuable_details?.linked_property_asset_id ?? ""}
                     onChange={(e) =>
@@ -494,7 +494,7 @@ export function AssetDetailPage() {
                       })
                     }
                   >
-                    <option value="">None</option>
+                    <option value="">{t("None")}</option>
                     {propertyAssets.map((property) => (
                       <option key={property.id} value={property.id}>
                         {property.name}
@@ -508,15 +508,15 @@ export function AssetDetailPage() {
 
           {(asset.asset_type === "property" || asset.asset_type === "home_system") && (
             <>
-              <h2 style={{ marginTop: 24 }}>Property details</h2>
+              <h2 style={{ marginTop: 24 }}>{t("Property details")}</h2>
               <div className="field-grid field-compact">
                 <GridField
-                  label="Address"
+                  label={t("Address")}
                   value={form.property_details?.address ?? ""}
                   onChange={(v) => setForm({ ...form, property_details: { ...form.property_details, address: v } })}
                 />
                 <GridField
-                  label="Install date"
+                  label={t("Install date")}
                   type="date"
                   value={form.property_details?.install_date ?? ""}
                   onChange={(v) =>
@@ -535,35 +535,35 @@ export function AssetDetailPage() {
 
           <div className="form-actions" style={{ marginTop: 24 }}>
             <button type="submit" disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? "Saving…" : "Save"}
+              {saveMutation.isPending ? t("Saving…") : t("Save")}
             </button>
-            {saveMutation.isSuccess && <span>Saved.</span>}
+            {saveMutation.isSuccess && <span>{t("Saved.")}</span>}
           </div>
         </section>
 
         <aside className="asset-sidebar">
           <section className="meta-panel">
-            <h2>Metadata</h2>
+            <h2>{t("Metadata")}</h2>
             <dl className="meta-list">
-              <dt>Created</dt>
-              <dd>{new Date(asset.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}</dd>
-              <dt>Last updated</dt>
+              <dt>{t("Created")}</dt>
+              <dd>{new Date(asset.created_at).toLocaleDateString(locale(), { year: "numeric", month: "long", day: "numeric" })}</dd>
+              <dt>{t("Last updated")}</dt>
               <dd>
-                {new Date(asset.updated_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}
+                {new Date(asset.updated_at).toLocaleDateString(locale(), { year: "numeric", month: "long", day: "numeric" })}
                 {/* Null for rows that predate the attribution column and for
                     imported rows — omit the clause entirely rather than
                     printing "by unknown". */}
-                {asset.updated_by_user_id && <> by {nameFor(asset.updated_by_user_id)}</>}
+                {asset.updated_by_user_id && <> {t("by {name}", { name: nameFor(asset.updated_by_user_id) })}</>}
               </dd>
               {(members?.length ?? 0) > 1 && (
                 <>
-                  <dt>Owner</dt>
-                  <dd>{nameFor(asset.owner_user_id) ?? "Unassigned"}</dd>
+                  <dt>{t("Owner")}</dt>
+                  <dd>{nameFor(asset.owner_user_id) ?? t("Unassigned")}</dd>
                 </>
               )}
               {asset.purchase_cost != null && (
                 <>
-                  <dt>Purchase cost</dt>
+                  <dt>{t("Purchase cost")}</dt>
                   <dd>
                     {formatMoney(asset.purchase_cost)}
                   </dd>
@@ -571,7 +571,7 @@ export function AssetDetailPage() {
               )}
               {asset.sale_price != null && (
                 <>
-                  <dt>Sold for</dt>
+                  <dt>{t("Sold for")}</dt>
                   <dd>
                     {formatMoney(asset.sale_price)}
                     {asset.sale_date ? ` on ${asset.sale_date}` : ""}
@@ -580,9 +580,9 @@ export function AssetDetailPage() {
               )}
               {asset.vehicle_details?.current_mileage != null && (
                 <>
-                  <dt>Mileage</dt>
+                  <dt>{t("Mileage")}</dt>
                   <dd>
-                    {readingForDisplay(asset.vehicle_details.current_mileage, units).toLocaleString()} {distanceLabel(units)}
+                    {readingForDisplay(asset.vehicle_details.current_mileage, units).toLocaleString(locale())} {distanceLabel(units)}
                   </dd>
                 </>
               )}
@@ -604,13 +604,13 @@ export function AssetDetailPage() {
         )}
         {activeTab === "documents" && (
           <section className="asset-detail-panel">
-            <h2>Library</h2>
-            <p className="field-hint">Manuals, receipts, warranties and other PDFs or photos for this item.</p>
+            <h2>{t("Library")}</h2>
+            <p className="field-hint">{t("Manuals, receipts, warranties and other PDFs or photos for this item.")}</p>
             <AttachmentsSection
               entityType="asset"
               entityId={asset.id}
-              addButtonLabel="Add Documents or Photos"
-              emptyLabel="Nothing in the library yet."
+              addButtonLabel={t("Add Documents or Photos")}
+              emptyLabel={t("Nothing in the library yet.")}
               layout="list"
             />
           </section>

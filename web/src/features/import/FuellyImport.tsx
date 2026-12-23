@@ -6,8 +6,10 @@ import { createAsset } from '../../api/assets';
 import { createFuelLogsBulk } from '../../api/fuelLogs';
 import { createMaintenanceRecordsBulk } from '../../api/maintenanceRecords';
 import type { Asset, AssetType, CreateFuelLogRequest, MaintenanceRecordCreateInput } from '../../api/types';
-import { ASSET_TYPES } from '../assets/assetTypes';
+import { ASSET_TYPES, assetTypeWord } from '../assets/assetTypes';
 import { StatusMessage } from "../../components/StatusMessage";
+import { plural, t } from "../../i18n/index.ts";
+import { tr } from "../../i18n/rich.tsx";
 
 // Fuelly's "Vehicle" column is really just "thing this entry was for" —
 // Fuelly is used for small engines (mowers, generators) as much as cars, so
@@ -366,7 +368,7 @@ export function FuellyImport({ assets, onAssetsCreated }: { assets: Asset[]; onA
       }
     } catch (error) {
       console.error('Import failed:', error);
-      alert('Import failed. Check console for details.');
+      alert(t("Import failed. Check console for details."));
     } finally {
       setImporting(false);
     }
@@ -383,12 +385,12 @@ export function FuellyImport({ assets, onAssetsCreated }: { assets: Asset[]; onA
 
   return (
     <section className="panel">
-      <h2>Import from Fuelly</h2>
-      <p>Upload your Fuelly CSV export to import your fuel log and service history.</p>
+      <h2>{t("Import from Fuelly")}</h2>
+      <p>{t("Upload your Fuelly CSV export to import your fuel log and service history.")}</p>
 
       {/* Step 1: Upload File */}
       <div style={{ marginTop: '16px' }}>
-        <h3>Step 1: Select CSV file</h3>
+        <h3>{t("Step 1: Select CSV file")}</h3>
         <input
           ref={fileInputRef}
           type="file"
@@ -396,19 +398,25 @@ export function FuellyImport({ assets, onAssetsCreated }: { assets: Asset[]; onA
           onChange={handleFileChange}
           style={{ marginBottom: '10px' }}
         />
-        {file && <p>✓ File selected: {file.name}</p>}
+        {file && <p>✓ {t("File selected: {name}", { name: file.name })}</p>}
       </div>
 
       {/* Step 2: Review & choose import mode */}
       {parseResult && (
         <div style={{ marginTop: '20px' }}>
-          <h3>Step 2: Choose import mode</h3>
+          <h3>{t("Step 2: Choose import mode")}</h3>
           <p>
-            Found {totalFuelLogs} fuel-up record{totalFuelLogs === 1 ? '' : 's'} and {totalMaintenance} service
-            record{totalMaintenance === 1 ? '' : 's'} across {vehicleGroups.size} asset entr
-            {vehicleGroups.size === 1 ? 'y' : 'ies'}.
+            {plural(vehicleGroups.size, "Found {fuel} and {service} across {n} asset entry.", "Found {fuel} and {service} across {n} asset entries.", {
+              fuel: plural(totalFuelLogs, "{n} fuel-up record", "{n} fuel-up records"),
+              service: plural(totalMaintenance, "{n} service record", "{n} service records"),
+            })}
             {parseResult.skippedRowCount > 0 &&
-              ` Skipped ${parseResult.skippedRowCount} row${parseResult.skippedRowCount === 1 ? '' : 's'} (no odometer reading or unrecognized type).`}
+              " " +
+                plural(
+                  parseResult.skippedRowCount,
+                  "Skipped {n} row (no odometer reading or unrecognized type).",
+                  "Skipped {n} rows (no odometer reading or unrecognized type).",
+                )}
           </p>
 
           <label style={{ display: 'block', marginBottom: '8px' }}>
@@ -419,7 +427,7 @@ export function FuellyImport({ assets, onAssetsCreated }: { assets: Asset[]; onA
               onChange={() => setMode('all')}
               style={{ marginRight: '8px' }}
             />
-            Import everything — match existing assets by name, create new ones automatically
+            {t("Import everything — match existing assets by name, create new ones automatically")}
           </label>
           <label style={{ display: 'block', marginBottom: '12px' }}>
             <input
@@ -429,7 +437,7 @@ export function FuellyImport({ assets, onAssetsCreated }: { assets: Asset[]; onA
               onChange={() => setMode('specific')}
               style={{ marginRight: '8px' }}
             />
-            Import into one existing asset
+            {t("Import into one existing asset")}
           </label>
 
           {mode === 'all' && (
@@ -438,13 +446,12 @@ export function FuellyImport({ assets, onAssetsCreated }: { assets: Asset[]; onA
                 const matched = matchAsset(vehicleName);
                 return (
                   <li key={vehicleName} style={{ marginBottom: '8px' }}>
-                    <strong>{vehicleName}</strong> — {group.fuelLogs.length} fuel, {group.maintenanceRecords.length}{' '}
-                    service —{' '}
+                    <strong>{vehicleName}</strong> —{' '}
+                    {t("{fuel} fuel, {service} service", { fuel: group.fuelLogs.length, service: group.maintenanceRecords.length })} —{' '}
                     {matched ? (
-                      `will import into existing "${matched.name}" (${matched.asset_type})`
+                      t("will import into existing \"{name}\" ({type})", { name: matched.name, type: assetTypeWord(matched.asset_type) })
                     ) : (
-                      <>
-                        will create a new{' '}
+                      tr("will create a new {type}", { type: (
                         <select
                           value={assetTypeFor(vehicleName)}
                           onChange={(e) =>
@@ -452,13 +459,13 @@ export function FuellyImport({ assets, onAssetsCreated }: { assets: Asset[]; onA
                           }
                           style={{ padding: '2px 4px' }}
                         >
-                          {ASSET_TYPES.map(t => (
-                            <option key={t.value} value={t.value}>
-                              {t.label.toLowerCase()}
+                          {ASSET_TYPES.map((at) => (
+                            <option key={at.value} value={at.value}>
+                              {assetTypeWord(at.value)}
                             </option>
                           ))}
                         </select>
-                      </>
+                      ) })
                     )}
                   </li>
                 );
@@ -470,12 +477,11 @@ export function FuellyImport({ assets, onAssetsCreated }: { assets: Asset[]; onA
             <div>
               {importableAssets.length === 0 ? (
                 <StatusMessage>
-                  You don't have any assets yet. Add one on the Assets page, or use "Import everything" above to
-                  create them automatically from this file.
+                  {t("You don't have any assets yet. Add one on the Assets page, or use \"Import everything\" above to create them automatically from this file.")}
                 </StatusMessage>
               ) : (
                 <>
-                  <label style={{ display: 'block', marginBottom: '4px' }}>CSV entry</label>
+                  <label style={{ display: 'block', marginBottom: '4px' }}>{t("CSV entry")}</label>
                   <select
                     value={selectedCsvVehicle}
                     onChange={(e) => setSelectedCsvVehicle(e.target.value)}
@@ -483,21 +489,21 @@ export function FuellyImport({ assets, onAssetsCreated }: { assets: Asset[]; onA
                   >
                     {Array.from(vehicleGroups.entries()).map(([vehicleName, group]) => (
                       <option key={vehicleName} value={vehicleName}>
-                        {vehicleName} ({group.fuelLogs.length} fuel, {group.maintenanceRecords.length} service)
+                        {t("{name} ({fuel} fuel, {service} service)", { name: vehicleName, fuel: group.fuelLogs.length, service: group.maintenanceRecords.length })}
                       </option>
                     ))}
                   </select>
 
-                  <label style={{ display: 'block', marginBottom: '4px' }}>Import into</label>
+                  <label style={{ display: 'block', marginBottom: '4px' }}>{t("Import into")}</label>
                   <select
                     value={selectedAsset}
                     onChange={(e) => setSelectedAsset(e.target.value)}
                     style={{ width: '100%', padding: '8px', marginBottom: '10px' }}
                   >
-                    <option value="">Select an asset...</option>
+                    <option value="">{t("Select an asset...")}</option>
                     {importableAssets.map(asset => (
                       <option key={asset.id} value={asset.id}>
-                        {asset.name} ({asset.asset_type})
+                        {asset.name} ({assetTypeWord(asset.asset_type)})
                       </option>
                     ))}
                   </select>
@@ -511,13 +517,13 @@ export function FuellyImport({ assets, onAssetsCreated }: { assets: Asset[]; onA
       {/* Step 3: Import */}
       {parseResult && totalRecords > 0 && (
         <div style={{ marginTop: '20px' }}>
-          <h3>Step 3: Import</h3>
+          <h3>{t("Step 3: Import")}</h3>
           <button onClick={handleImport} disabled={importing || !canImport}>
             {importing
-              ? 'Importing...'
+              ? t("Importing…")
               : mode === 'all'
-                ? `Import ${totalRecords} records (${vehicleGroups.size} assets)`
-                : `Import ${selectedGroupCount} records`}
+                ? t("Import {records} records ({assets} assets)", { records: totalRecords, assets: vehicleGroups.size })
+                : t("Import {records} records", { records: selectedGroupCount })}
           </button>
         </div>
       )}
@@ -525,16 +531,16 @@ export function FuellyImport({ assets, onAssetsCreated }: { assets: Asset[]; onA
       {/* Results */}
       {result && (
         <div className="notice notice-success">
-          <h3>Import complete</h3>
-          <p>✓ Fuel logs imported: {result.fuelImported}</p>
-          {result.fuelErrors > 0 && <p>✗ Fuel log errors: {result.fuelErrors}</p>}
-          <p>✓ Service records imported: {result.maintenanceImported}</p>
-          {result.maintenanceErrors > 0 && <p>✗ Service record errors: {result.maintenanceErrors}</p>}
-          {result.vehiclesCreated.length > 0 && <p>+ Created assets: {result.vehiclesCreated.join(', ')}</p>}
-          {result.vehiclesMatched.length > 0 && <p>Matched existing assets: {result.vehiclesMatched.join(', ')}</p>}
+          <h3>{t("Import complete")}</h3>
+          <p>✓ {t("Fuel logs imported: {n}", { n: result.fuelImported })}</p>
+          {result.fuelErrors > 0 && <p>✗ {t("Fuel log errors: {n}", { n: result.fuelErrors })}</p>}
+          <p>✓ {t("Service records imported: {n}", { n: result.maintenanceImported })}</p>
+          {result.maintenanceErrors > 0 && <p>✗ {t("Service record errors: {n}", { n: result.maintenanceErrors })}</p>}
+          {result.vehiclesCreated.length > 0 && <p>+ {t("Created assets: {names}", { names: result.vehiclesCreated.join(", ") })}</p>}
+          {result.vehiclesMatched.length > 0 && <p>{t("Matched existing assets: {names}", { names: result.vehiclesMatched.join(", ") })}</p>}
           {result.errorDetails.length > 0 && (
             <>
-              <p>Rows that failed to import:</p>
+              <p>{t("Rows that failed to import:")}</p>
               <ul>
                 {result.errorDetails.map((detail, i) => (
                   <li key={i}>{detail}</li>

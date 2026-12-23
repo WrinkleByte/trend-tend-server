@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchAttachmentBlob, removeAssetPhoto, uploadAssetPhoto } from "../../api/attachments";
 import { useAssetPhotosEnabled } from "../settings/assetPhotosSetting";
 import type { Asset } from "../../api/types";
+import { t } from "../../i18n/index.ts";
 
 // The web counterpart to mobile's circular profile-photo button at the top
 // of the asset detail screen (AssetDetailView.swift/AssetDetailScreen.kt) —
@@ -69,7 +70,7 @@ export function AssetProfilePhoto({ asset }: { asset: Asset }) {
               e.target.value = "";
             }}
           />
-          {asset.photo_attachment_id ? "Change photo" : "Add photo"}
+          {asset.photo_attachment_id ? t("Change photo") : t("Add photo")}
         </label>
         {asset.photo_attachment_id && (
           <button
@@ -78,7 +79,7 @@ export function AssetProfilePhoto({ asset }: { asset: Asset }) {
             onClick={() => removeMutation.mutate()}
             disabled={removeMutation.isPending}
           >
-            Remove
+            {t("Remove")}
           </button>
         )}
       </div>

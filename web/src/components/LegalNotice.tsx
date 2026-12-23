@@ -1,3 +1,5 @@
+import { t } from "../i18n/index.ts";
+import { tr } from "../i18n/rich.tsx";
 // SPDX-FileCopyrightText: 2026 WrinkleByte LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
@@ -15,13 +17,16 @@ const LICENSE_URL = "https://www.gnu.org/licenses/agpl-3.0.html";
 export function LegalNotice() {
   return (
     <footer className="legal-notice">
-      Trend &amp; Tend Server · © 2026 WrinkleByte LLC · Free software under the{" "}
-      <a href={LICENSE_URL} target="_blank" rel="noreferrer">
-        GNU AGPL v3
-      </a>
-      , with no warranty ·{" "}
+      {tr("Trend & Tend Server · © 2026 WrinkleByte LLC · Free software under the {license}, with no warranty", {
+        license: (
+          <a href={LICENSE_URL} target="_blank" rel="noreferrer">
+            GNU AGPL v3
+          </a>
+        ),
+      })}{" "}
+      ·{" "}
       <a href={SOURCE_URL} target="_blank" rel="noreferrer">
-        Source code
+        {t("Source code")}
       </a>
     </footer>
   );

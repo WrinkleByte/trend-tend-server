@@ -4,12 +4,14 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getInstanceSettings, updateInstanceSettings, type InstanceSettingsUpdate } from "../../api/instanceSettings";
+import { t } from "../../i18n/index.ts";
+import { tr } from "../../i18n/rich.tsx";
 
 const SMTP_PRESETS = [
-  { label: "Gmail", host: "smtp.gmail.com", port: 587 },
-  { label: "Yahoo", host: "smtp.mail.yahoo.com", port: 587 },
+  { label: t("Gmail"), host: "smtp.gmail.com", port: 587 },
+  { label: t("Yahoo"), host: "smtp.mail.yahoo.com", port: 587 },
   { label: "iCloud", host: "smtp.mail.me.com", port: 587 },
-  { label: "Proton (Bridge)", host: "127.0.0.1", port: 1025 },
+  { label: t("Proton (Bridge)"), host: "127.0.0.1", port: 1025 },
 ];
 
 // Keyed by the exact host a preset above fills in, so the hint tracks
@@ -18,57 +20,62 @@ const SMTP_PRESETS = [
 const PROVIDER_HINTS: Record<string, { usernamePlaceholder: string; passwordPlaceholder: string; note: ReactNode }> = {
   "smtp.gmail.com": {
     usernamePlaceholder: "you@gmail.com",
-    passwordPlaceholder: "Gmail App Password — not your account password",
+    passwordPlaceholder: t("Gmail App Password — not your account password"),
     note: (
       <>
-        Gmail requires a{" "}
-        <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">
-          Google Account App Password
-        </a>{" "}
-        here, not your normal login password.
+        {tr("Gmail requires a {link} here, not your normal login password.", {
+          link: (
+            <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noreferrer">
+              {t("Google Account App Password")}
+            </a>
+          ),
+        })}
       </>
     ),
   },
   "smtp.mail.yahoo.com": {
     usernamePlaceholder: "you@yahoo.com",
-    passwordPlaceholder: "Yahoo App Password — not your account password",
+    passwordPlaceholder: t("Yahoo App Password — not your account password"),
     note: (
       <>
-        Yahoo requires an app password — Yahoo Account Info →{" "}
-        <a href="https://login.yahoo.com/account/security" target="_blank" rel="noreferrer">
-          Account Security
-        </a>{" "}
-        → Generate app password — not your normal login password.
+        {tr("Yahoo requires an app password — Yahoo Account Info → {link} → Generate app password — not your normal login password.", {
+          link: (
+            <a href="https://login.yahoo.com/account/security" target="_blank" rel="noreferrer">
+              {t("Account Security")}
+            </a>
+          ),
+        })}
       </>
     ),
   },
   "smtp.mail.me.com": {
     usernamePlaceholder: "you@icloud.com",
-    passwordPlaceholder: "App-Specific Password — not your Apple ID password",
+    passwordPlaceholder: t("App-Specific Password — not your Apple ID password"),
     note: (
       <>
-        iCloud requires an{" "}
-        <a href="https://appleid.apple.com" target="_blank" rel="noreferrer">
-          app-specific password
-        </a>{" "}
-        (Sign-In and Security → App-Specific Passwords), not your Apple ID password. Username and From address must
-        both be an email address associated with this Apple ID.
+        {tr("iCloud requires an {link} (Sign-In and Security → App-Specific Passwords), not your Apple ID password. Username and From address must both be an email address associated with this Apple ID.", {
+          link: (
+            <a href="https://appleid.apple.com" target="_blank" rel="noreferrer">
+              {t("app-specific password")}
+            </a>
+          ),
+        })}
       </>
     ),
   },
   "127.0.0.1": {
-    usernamePlaceholder: "your Proton email address",
-    passwordPlaceholder: "Bridge-generated password — not your Proton password",
+    usernamePlaceholder: t("your Proton email address"),
+    passwordPlaceholder: t("Bridge-generated password — not your Proton password"),
     note: (
       <>
-        Proton doesn&rsquo;t expose standard SMTP directly — this only works with{" "}
-        <a href="https://proton.me/mail/bridge" target="_blank" rel="noreferrer">
-          Proton Mail Bridge
-        </a>{" "}
-        running and logged in (requires a paid Proton plan), using the password Bridge generates. 127.0.0.1 means
-        &ldquo;this container&rdquo; — since the backend runs in Docker, Bridge running on your host machine isn&rsquo;t
-        reachable at that address; use <code>host.docker.internal</code> (Docker Desktop) or your host&rsquo;s LAN IP
-        instead, and confirm the port Bridge is actually listening on.
+        {tr("Proton doesn’t expose standard SMTP directly — this only works with {bridge} running and logged in (requires a paid Proton plan), using the password Bridge generates. 127.0.0.1 means “this container” — since the backend runs in Docker, Bridge running on your host machine isn’t reachable at that address; use {host} (Docker Desktop) or your host’s LAN IP instead, and confirm the port Bridge is actually listening on.", {
+          bridge: (
+            <a href="https://proton.me/mail/bridge" target="_blank" rel="noreferrer">
+              {t("Proton Mail Bridge")}
+            </a>
+          ),
+          host: <code>host.docker.internal</code>,
+        })}
       </>
     ),
   },
@@ -141,11 +148,10 @@ export function InstanceSettingsSection() {
 
   return (
     <section className="panel">
-      <span className="panel-eyebrow">Instance admin</span>
-      <h2>Email (SMTP)</h2>
+      <span className="panel-eyebrow">{t("Instance admin")}</span>
+      <h2>{t("Email (SMTP)")}</h2>
       <p>
-        Configure an SMTP relay so &ldquo;forgot password&rdquo; emails can actually be delivered. Without this,
-        password resets still work, but only if an admin manually retrieves the link from the server logs.
+        {t("Configure an SMTP relay so “forgot password” emails can actually be delivered. Without this, password resets still work, but only if an admin manually retrieves the link from the server logs.")}
       </p>
       <form className="settings-form" onSubmit={handleSubmit}>
         <div className="inline-form">
@@ -154,7 +160,7 @@ export function InstanceSettingsSection() {
               {preset.label}
             </button>
           ))}
-          <span>Fills in host/port/TLS — you still need to add your address and a password below.</span>
+          <span>{t("Fills in host/port/TLS — you still need to add your address and a password below.")}</span>
         </div>
         <label className="check-label">
           <input
@@ -162,18 +168,18 @@ export function InstanceSettingsSection() {
             checked={form.smtp_enabled ?? false}
             onChange={(e) => setForm({ ...form, smtp_enabled: e.target.checked })}
           />
-          Enable SMTP
+          {t("Enable SMTP")}
         </label>
         <label>
-          Host
+          {t("Host")}
           <input
             value={form.smtp_host ?? ""}
             onChange={(e) => setForm({ ...form, smtp_host: e.target.value })}
-            placeholder="smtp.example.com"
+            placeholder={t("smtp.example.com")}
           />
         </label>
         <label>
-          Port
+          {t("Port")}
           <input
             type="number"
             value={form.smtp_port ?? ""}
@@ -187,43 +193,43 @@ export function InstanceSettingsSection() {
             checked={form.smtp_use_tls ?? true}
             onChange={(e) => setForm({ ...form, smtp_use_tls: e.target.checked })}
           />
-          Use TLS
+          {t("Use TLS")}
         </label>
         <label>
-          Username
+          {t("Username")}
           <input
             value={form.smtp_username ?? ""}
             onChange={(e) => setForm({ ...form, smtp_username: e.target.value })}
-            placeholder={provider?.usernamePlaceholder ?? "leave blank for no authentication"}
+            placeholder={provider?.usernamePlaceholder ?? t("leave blank for no authentication")}
           />
         </label>
         <label>
-          Password
+          {t("Password")}
           <input
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder={
               settings.smtp_password_set
-                ? "Unchanged — leave blank to keep it"
-                : (provider?.passwordPlaceholder ?? "leave blank for no authentication")
+                ? t("Unchanged — leave blank to keep it")
+                : (provider?.passwordPlaceholder ?? t("leave blank for no authentication"))
             }
           />
         </label>
         {provider && <p>{provider.note}</p>}
         <label>
-          From address
+          {t("From address")}
           <input
             type="email"
             value={form.smtp_from_address ?? ""}
             onChange={(e) => setForm({ ...form, smtp_from_address: e.target.value })}
-            placeholder="no-reply@example.com"
+            placeholder={t("no-reply@example.com")}
           />
         </label>
         <button type="submit" disabled={saveMutation.isPending}>
-          {saveMutation.isPending ? "Saving…" : "Save"}
+          {saveMutation.isPending ? t("Saving…") : t("Save")}
         </button>
-        {saved && <span> Saved.</span>}
+        {saved && <span>  {t("Saved.")}</span>}
       </form>
     </section>
   );

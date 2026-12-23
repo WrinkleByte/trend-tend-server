@@ -14,6 +14,7 @@ import {
   type FuelLogLike,
   type UnitSystem,
 } from "./costs.ts";
+import { locale } from "../i18n/index.ts";
 
 export type EconomyTrend = "better" | "worse" | "same";
 
@@ -168,8 +169,8 @@ function scorecard(logs: FuelLogLike[], saved: FuelLogLike, feedback: FuelEconom
 }
 
 /** A change with its sign, to one decimal: "+1.8", "−2.4" (a true minus sign). */
-export function signedChange(change: number, locale?: string): string {
-  const fmt = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export function signedChange(change: number, loc: string = locale()): string {
+  const fmt = new Intl.NumberFormat(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const digits = fmt.format(Math.abs(change));
   if (digits === fmt.format(0)) return digits;
   return (change > 0 ? "+" : "−") + digits;

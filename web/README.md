@@ -44,6 +44,26 @@ npx tsc -b
 npm run lint
 ```
 
+## Translations
+
+The web app is in English plus the phones' seven languages (de, es, fr, it, ja, nl,
+pt-BR). Each browser picks one under **Settings → Regional → Language**, or follows
+its own language. The translations are AI drafts, corrected from support tickets.
+
+- **Text in code** is English, wrapped: `t("Save")`, `t("Due in {n} {unit}", { n, unit })`,
+  `plural(n, "{n} fill-up", "{n} fill-ups")`, and `tr("… {link} …", { link: <Link/> })`
+  when a sentence holds a link or bold word. Put whole sentences in one key, never
+  pieces, so translators can reorder them. Numbers and dates go through
+  `formatDate`/`formatMoney`/`fixed()` so they follow the language too.
+- **Translations** live in `src/i18n/translations/<lang>.json`, keyed by the English.
+  After changing them, `node scripts/i18n.mjs build` regenerates `src/i18n/locales/`.
+- **Checks:** `node scripts/i18n.mjs check -v` lists missing keys and placeholder
+  mismatches, and `npm test` fails until every language has every key.
+  `node scripts/i18n.mjs keys` prints every English key; `node scripts/i18n-scan.mjs src`
+  lists English in code that isn't wrapped yet.
+- **Staying English:** the changelog (release notes), the Fuelly CSV column names
+  (other apps read them), map attribution, and brand names.
+
 ## Project layout
 
 - `src/features/` — the connected CRUD UI (auth, assets, service history + receipt attachments, reminders, API-token pairing). Calls the backend directly over JWT auth (with auto-refresh) via `src/api/` — deliberately bypasses `src/db`/`src/sync` below, which are for the offline PWA path.

@@ -7,6 +7,7 @@ import { fetchAllAttachmentBlobs, gatherExportData } from '../../api/export';
 import { toCSV } from './csv';
 import { downloadBlob } from './downloadBlob';
 import { buildFuellyCSV } from './fuellyFormat';
+import { t } from "../../i18n/index.ts";
 
 type ExportFormat = 'json' | 'csv' | 'fuelly';
 
@@ -98,7 +99,7 @@ export function ExportPage() {
       });
     } catch (error) {
       console.error('Export failed:', error);
-      alert('Export failed. Check console for details.');
+      alert(t("Export failed. Check console for details."));
     } finally {
       setExporting(false);
       setProgress(null);
@@ -107,17 +108,17 @@ export function ExportPage() {
 
   return (
     <div className="page-narrow">
-      <p>Download every record in your household — assets, fuel logs, service history, and maintenance schedules.</p>
+      <p>{t("Download every record in your household — assets, fuel logs, service history, and maintenance schedules.")}</p>
 
       <section className="panel" style={{ marginTop: '20px' }}>
-        <h3>Format</h3>
+        <h3>{t("Format")}</h3>
         <label className="check-label">
           <input type="radio" name="format" checked={format === 'json'} onChange={() => setFormat('json')} />
-          JSON — a single structured backup file, full fidelity, best for re-importing later
+          {t("JSON — a single structured backup file, full fidelity, best for re-importing later")}
         </label>
         <label className="check-label">
           <input type="radio" name="format" checked={format === 'csv'} onChange={() => setFormat('csv')} />
-          CSV — one spreadsheet per record type, easy to open in Excel/Sheets
+          {t("CSV — one spreadsheet per record type, easy to open in Excel/Sheets")}
         </label>
         <label className="check-label" style={{ alignItems: 'flex-start', marginBottom: '16px' }}>
           <input
@@ -127,8 +128,7 @@ export function ExportPage() {
             onChange={() => setFormat('fuelly')}
             style={{ marginTop: '4px' }}
           />
-          Fuelly CSV — fuel logs + service history combined into one file, formatted to re-import into Fuelly (or
-          back into WrinkleByte)
+          {t("Fuelly CSV — fuel logs + service history combined into one file, formatted to re-import into Fuelly (or back into WrinkleByte)")}
         </label>
 
         <label className="check-label" style={{ alignItems: 'flex-start', marginBottom: 0 }}>
@@ -138,25 +138,29 @@ export function ExportPage() {
             onChange={(e) => setIncludeAttachments(e.target.checked)}
             style={{ marginTop: '4px' }}
           />
-          Include attachment files (receipts, photos, manuals) — downloads every file, may take a while
+          {t("Include attachment files (receipts, photos, manuals) — downloads every file, may take a while")}
         </label>
       </section>
 
       <button onClick={handleExport} disabled={exporting}>
         {exporting
           ? progress
-            ? `Downloading attachments... ${progress.done}/${progress.total}`
-            : 'Exporting...'
-          : 'Export My Data'}
+            ? t("Downloading attachments… {done}/{total}", { done: progress.done, total: progress.total })
+            : t("Exporting…")
+          : t("Export My Data")}
       </button>
 
       {summary && (
         <div className="notice notice-success">
-          <h3>Export complete</h3>
+          <h3>{t("Export complete")}</h3>
           <p>
-            {summary.assets} assets, {summary.fuelLogs} fuel logs, {summary.maintenanceRecords} maintenance
-            records, {summary.maintenanceSchedules} maintenance schedules
-            {summary.attachments > 0 && `, ${summary.attachments} attachment files`}.
+            {t("{assets} assets, {fuelLogs} fuel logs, {records} maintenance records, {schedules} maintenance schedules", {
+              assets: summary.assets,
+              fuelLogs: summary.fuelLogs,
+              records: summary.maintenanceRecords,
+              schedules: summary.maintenanceSchedules,
+            })}
+            {summary.attachments > 0 && t(", {n} attachment files", { n: summary.attachments })}.
           </p>
         </div>
       )}

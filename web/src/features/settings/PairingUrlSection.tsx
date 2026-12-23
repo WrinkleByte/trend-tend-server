@@ -4,6 +4,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getInstanceSettings, updateInstanceSettings } from "../../api/instanceSettings";
+import { t } from "../../i18n/index.ts";
 
 /**
  * Only ever visible to the instance admin (see backend
@@ -46,25 +47,24 @@ export function PairingUrlSection() {
 
   return (
     <section className="panel">
-      <span className="panel-eyebrow">Instance admin</span>
-      <h2>Server address for phones</h2>
+      <span className="panel-eyebrow">{t("Instance admin")}</span>
+      <h2>{t("Server address for phones")}</h2>
       <p>
-        The address phones use to reach this server. It goes into the pairing QR code below. Leave it blank if
-        phones reach the server at the same address as this page; set it if they need a different host or port.
+        {t("The address phones use to reach this server. It goes into the pairing QR code below. Leave it blank if phones reach the server at the same address as this page; set it if they need a different host or port.")}
       </p>
       <form className="settings-form" onSubmit={handleSubmit}>
         <label>
-          Public API URL
+          {t("Public API URL")}
           <input
             value={publicApiUrl}
             onChange={(e) => setPublicApiUrl(e.target.value)}
-            placeholder="e.g. http://192.168.1.50:8000"
+            placeholder={t("e.g. http://192.168.1.50:8000")}
           />
         </label>
         <button type="submit" disabled={saveMutation.isPending}>
-          {saveMutation.isPending ? "Saving…" : "Save"}
+          {saveMutation.isPending ? t("Saving…") : t("Save")}
         </button>
-        {saved && <span> Saved.</span>}
+        {saved && <span>  {t("Saved.")}</span>}
       </form>
     </section>
   );

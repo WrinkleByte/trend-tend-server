@@ -10,6 +10,8 @@ import { AttachmentsSection } from "../attachments/AttachmentsSection";
 import { PendingAttachmentPicker } from "../attachments/PendingAttachmentPicker";
 import { WHOLE_NUMBER_INPUT } from "../../components/wholeNumberInput";
 import { distanceForDisplay, distanceLabel, distanceToMilesExact, fieldValue, type UnitSystem } from "../../lib/units";
+import { locale, t } from "../../i18n/index.ts";
+import { formatDate } from "../../lib/format";
 
 // Fixed set plus free text — same pattern as maintenance record
 // category/custom_category. See TripLogInput.kt in tendfida-mobile's
@@ -94,7 +96,7 @@ export function TripLogsSection({ assetId, units }: { assetId: string; units: Un
   // to fuel/service/trip records per explicit follow-up request rather than
   // left as a latent gap like the other unguarded deletes in this app.
   function handleDelete(tripId: string, performedAt: string) {
-    if (window.confirm(`Permanently delete the trip from ${performedAt.slice(0, 10)}? This cannot be undone.`)) {
+    if (window.confirm(t("Permanently delete the trip from {date}? This cannot be undone.", { date: formatDate(performedAt.slice(0, 10)) }))) {
       deleteMutation.mutate(tripId);
     }
   }
@@ -106,7 +108,7 @@ export function TripLogsSection({ assetId, units }: { assetId: string; units: Un
 
   return (
     <section>
-      <h2>Trip log</h2>
+      <h2>{t("Trip log")}</h2>
       <form className="inline-form" onSubmit={handleSubmit}>
         <input type="date" value={performedAt} onChange={(e) => setPerformedAt(e.target.value)} required />
         <select value={purpose} onChange={(e) => setPurpose(e.target.value as TripPurpose)}>
@@ -118,20 +120,20 @@ export function TripLogsSection({ assetId, units }: { assetId: string; units: Un
         </select>
         {purpose === "other" && (
           <input
-            placeholder="Purpose"
+            placeholder={t("Purpose")}
             value={customPurpose}
             onChange={(e) => setCustomPurpose(e.target.value)}
           />
         )}
         <input
           {...WHOLE_NUMBER_INPUT}
-          placeholder={`Start odometer (${unit})`}
+          placeholder={t("Start odometer ({unit})", { unit: unit })}
           value={startOdometer}
           onChange={(e) => applyOdometer(e.target.value, endOdometer)}
         />
         <input
           {...WHOLE_NUMBER_INPUT}
-          placeholder={`End odometer (${unit})`}
+          placeholder={t("End odometer ({unit})", { unit: unit })}
           value={endOdometer}
           onChange={(e) => applyOdometer(startOdometer, e.target.value)}
           required
@@ -139,7 +141,7 @@ export function TripLogsSection({ assetId, units }: { assetId: string; units: Un
         <input
           type="number"
           step="0.1"
-          placeholder={`Distance (${unit})`}
+          placeholder={t("Distance ({unit})", { unit: unit })}
           value={distance}
           onChange={(e) => {
             setDistanceTouched(true);
@@ -147,30 +149,30 @@ export function TripLogsSection({ assetId, units }: { assetId: string; units: Un
           }}
           required
         />
-        <input placeholder="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <input placeholder={t("Notes")} value={notes} onChange={(e) => setNotes(e.target.value)} />
         <button type="submit" disabled={createMutation.isPending}>
-          Add trip
+          {t("Add trip")}
         </button>
       </form>
       <PendingAttachmentPicker files={pendingFiles} onFilesChange={setPendingFiles} />
 
-      {isLoading && <p>Loading…</p>}
+      {isLoading && <p>{t("Loading…")}</p>}
       <ul className="record-list">
         {trips?.map((trip) => (
           <li key={trip.id}>
             <div className="record-row">
-              <span className="record-date">{trip.performed_at.slice(0, 10)}</span>
+              <span className="record-date">{formatDate(trip.performed_at.slice(0, 10))}</span>
               <span className="record-category">{purposeLabel(trip.purpose, trip.custom_purpose)}</span>
               <span className="record-description">{trip.notes || "—"}</span>
               <span className="record-cost">
-                {Number(fieldValue(distanceForDisplay(Number(trip.distance), units), 1)).toLocaleString()} {unit}
+                {Number(fieldValue(distanceForDisplay(Number(trip.distance), units), 1)).toLocaleString(locale())} {unit}
               </span>
               <div className="record-actions">
                 <button type="button" onClick={() => setExpandedId(expandedId === trip.id ? null : trip.id)}>
-                  {expandedId === trip.id ? "Hide photos" : "Photos"}
+                  {expandedId === trip.id ? t("Hide photos") : t("Photos")}
                 </button>
                 <button type="button" className="danger" onClick={() => handleDelete(trip.id, trip.performed_at)}>
-                  Delete
+                  {t("Delete")}
                 </button>
               </div>
             </div>
@@ -178,7 +180,7 @@ export function TripLogsSection({ assetId, units }: { assetId: string; units: Un
           </li>
         ))}
       </ul>
-      {trips?.length === 0 && <p>No trips logged yet.</p>}
+      {trips?.length === 0 && <p>{t("No trips logged yet.")}</p>}
     </section>
   );
 }

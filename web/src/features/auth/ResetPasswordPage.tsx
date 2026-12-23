@@ -7,6 +7,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { MIN_PASSWORD_LENGTH, PASSWORD_HINT, passwordPolicyError, resetPassword } from "../../api/auth";
 import { ApiError } from "../../api/client";
 import { StatusMessage } from "../../components/StatusMessage";
+import { t } from "../../i18n/index.ts";
 
 export function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
@@ -22,8 +23,8 @@ export function ResetPasswordPage() {
       setError(
         passwordPolicyError(err) ??
           (err instanceof ApiError && err.status === 400
-            ? "This reset link is invalid or has expired — request a new one."
-            : "Something went wrong."),
+            ? t("This reset link is invalid or has expired — request a new one.")
+            : t("Something went wrong.")),
       ),
   });
 
@@ -37,10 +38,10 @@ export function ResetPasswordPage() {
     return (
       <div className="auth-page">
         <div className="auth-form">
-          <h1>Reset password</h1>
-          <p>This link is missing a reset token.</p>
+          <h1>{t("Reset password")}</h1>
+          <p>{t("This link is missing a reset token.")}</p>
           <p>
-            <Link to="/forgot-password">Request a new link</Link>
+            <Link to="/forgot-password">{t("Request a new link")}</Link>
           </p>
         </div>
       </div>
@@ -50,14 +51,14 @@ export function ResetPasswordPage() {
   return (
     <div className="auth-page">
       <form className="auth-form" onSubmit={handleSubmit}>
-        <h1>Choose a new password</h1>
+        <h1>{t("Choose a new password")}</h1>
         {error && (
           <StatusMessage>
-            {error} <Link to="/forgot-password">Request a new link</Link>
+            {error} <Link to="/forgot-password">{t("Request a new link")}</Link>
           </StatusMessage>
         )}
         <label>
-          New password
+          {t("New password")}
           <input
             type="password"
             value={password}
@@ -68,7 +69,7 @@ export function ResetPasswordPage() {
           <small className="field-hint">{PASSWORD_HINT}</small>
         </label>
         <button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending ? "Saving…" : "Reset password"}
+          {mutation.isPending ? t("Saving…") : t("Reset password")}
         </button>
       </form>
     </div>

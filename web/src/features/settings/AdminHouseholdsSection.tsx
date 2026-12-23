@@ -10,6 +10,7 @@ import {
 } from "../../api/admin";
 import { ApiError } from "../../api/client";
 import { StatusMessage } from "../../components/StatusMessage";
+import { plural, t } from "../../i18n/index.ts";
 
 function formatCounts(counts: {
   assets: number;
@@ -19,11 +20,11 @@ function formatCounts(counts: {
   maintenance_schedules: number;
 }): string {
   return [
-    `${counts.assets} asset${counts.assets === 1 ? "" : "s"}`,
-    `${counts.fuel_logs} fuel log${counts.fuel_logs === 1 ? "" : "s"}`,
-    `${counts.trip_logs} trip log${counts.trip_logs === 1 ? "" : "s"}`,
-    `${counts.maintenance_records} maintenance record${counts.maintenance_records === 1 ? "" : "s"}`,
-    `${counts.maintenance_schedules} schedule${counts.maintenance_schedules === 1 ? "" : "s"}`,
+    plural(counts.assets, "{n} asset", "{n} assets"),
+    plural(counts.fuel_logs, "{n} fuel log", "{n} fuel logs"),
+    plural(counts.trip_logs, "{n} trip log", "{n} trip logs"),
+    plural(counts.maintenance_records, "{n} maintenance record", "{n} maintenance records"),
+    plural(counts.maintenance_schedules, "{n} schedule", "{n} schedules"),
   ].join(" · ");
 }
 
@@ -62,21 +63,20 @@ export function AdminHouseholdsSection() {
   const error = promoteMutation.error ?? demoteMutation.error ?? deleteMutation.error;
 
   function handleDelete(householdId: string, householdName: string) {
-    if (window.confirm(`Permanently delete "${householdName}" and everything in it? This cannot be undone.`)) {
+    if (window.confirm(t("Permanently delete \"{householdName}\" and everything in it? This cannot be undone.", { householdName: householdName }))) {
       deleteMutation.mutate(householdId);
     }
   }
 
   return (
     <section className="panel">
-      <span className="panel-eyebrow">Instance admin</span>
-      <h2>All households</h2>
+      <span className="panel-eyebrow">{t("Instance admin")}</span>
+      <h2>{t("All households")}</h2>
       <p>
-        Every household on this instance, who belongs to each, and how much data they hold. Promoting a member
-        gives them this same instance-wide access, including SMTP config and this household list.
+        {t("Every household on this instance, who belongs to each, and how much data they hold. Promoting a member gives them this same instance-wide access, including SMTP config and this household list.")}
       </p>
       {error && (
-        <StatusMessage>{error instanceof ApiError ? error.message : "Something went wrong."}</StatusMessage>
+        <StatusMessage>{error instanceof ApiError ? error.message : t("Something went wrong.")}</StatusMessage>
       )}
 
       <ul className="admin-household-list">
@@ -88,8 +88,8 @@ export function AdminHouseholdsSection() {
               <button
                 type="button"
                 className="danger admin-household-delete"
-                title={`Delete ${household.name}`}
-                aria-label={`Delete ${household.name}`}
+                title={t("Delete {name}", { name: household.name })}
+                aria-label={t("Delete {name}", { name: household.name })}
                 disabled={pending}
                 onClick={() => handleDelete(household.id, household.name)}
               >
@@ -104,14 +104,14 @@ export function AdminHouseholdsSection() {
                   <span className="member-role">{member.role}</span>
                   {member.is_instance_admin ? (
                     <>
-                      <span className="panel-eyebrow">Admin</span>
+                      <span className="panel-eyebrow">{t("Admin")}</span>
                       <button
                         type="button"
                         className="secondary"
                         disabled={pending}
                         onClick={() => demoteMutation.mutate(member.user_id)}
                       >
-                        Demote
+                        {t("Demote")}
                       </button>
                     </>
                   ) : (
@@ -121,7 +121,7 @@ export function AdminHouseholdsSection() {
                       disabled={pending}
                       onClick={() => promoteMutation.mutate(member.user_id)}
                     >
-                      Promote to admin
+                      {t("Promote to admin")}
                     </button>
                   )}
                 </li>

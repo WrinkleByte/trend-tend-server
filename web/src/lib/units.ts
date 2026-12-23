@@ -1,3 +1,4 @@
+import { t } from "../i18n/index.ts";
 // SPDX-FileCopyrightText: 2026 WrinkleByte LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
@@ -93,7 +94,7 @@ export function economyForDisplay(mpg: number, system: UnitSystem): number {
 }
 
 export function economyLabelFor(unit: EconomyUnit): string {
-  return unit === "l_per_100km" ? "L/100 km" : unit === "km_per_l" ? "km/L" : "mpg";
+  return unit === "l_per_100km" ? t("L/100 km") : unit === "km_per_l" ? "km/L" : "mpg";
 }
 
 export function economyUnitLabel(system: UnitSystem): string {
@@ -102,7 +103,7 @@ export function economyUnitLabel(system: UnitSystem): string {
 
 /** For a menu: the two mpg units need telling apart. */
 export function economyMenuLabel(unit: EconomyUnit): string {
-  return unit === "us_mpg" ? "mpg (US)" : unit === "uk_mpg" ? "mpg (UK)" : economyLabelFor(unit);
+  return unit === "us_mpg" ? t("mpg (US)") : unit === "uk_mpg" ? t("mpg (UK)") : economyLabelFor(unit);
 }
 
 /** False for L/100 km, where a smaller number is the better one. */
@@ -114,7 +115,7 @@ export function higherIsBetter(system: UnitSystem): boolean {
 
 export const distanceLabel = (system: UnitSystem) => (usesKilometres(system) ? "km" : "mi");
 export const volumeLabel = (system: UnitSystem) => (usesLitres(system) ? "L" : "gal");
-export const volumeName = (system: UnitSystem) => (usesLitres(system) ? "Litres" : "Gallons");
+export const volumeName = (system: UnitSystem) => (usesLitres(system) ? t("Litres") : t("Gallons"));
 
 /** Miles to the distance shown (not rounded: callers round as they display). */
 export function distanceForDisplay(miles: number, system: UnitSystem): number {

@@ -9,6 +9,7 @@ import { usesLitres } from "../../lib/units";
 import { useUnitSystem } from "../units/useUnitSystem";
 import { fillUpPlaces, type FillUpPlace } from "../../lib/fillUpMap";
 import { formatDate, formatMoney } from "../../lib/format";
+import { plural, t } from "../../i18n/index.ts";
 
 const LITERS_PER_US_GALLON = 3.785411784;
 
@@ -35,11 +36,11 @@ export function FuelMap({ asset, logs }: { asset: Asset; logs: FuelLog[] }) {
 
   return (
     <section className="fuel-map" aria-labelledby="fuel-map-heading">
-      <h2 id="fuel-map-heading">Fill-Up Map</h2>
+      <h2 id="fuel-map-heading">{t("Fill-Up Map")}</h2>
       {places.length === 0 ? (
         <div className="chart-empty">
-          <strong>No Fill-Up Locations Yet</strong>
-          <p>Fill-ups logged in the apps with location saving on (Settings) appear here.</p>
+          <strong>{t("No Fill-Up Locations Yet")}</strong>
+          <p>{t("Fill-ups logged in the apps with location saving on (Settings) appear here.")}</p>
         </div>
       ) : (
         <LeafletMap places={places} metric={metric} />
@@ -79,11 +80,11 @@ function LeafletMap({ places, metric }: { places: FillUpPlace[]; metric: boolean
         el.textContent = text;
         popup.appendChild(el);
       };
-      line(`${place.visits} fill-up${place.visits === 1 ? "" : "s"} here`, true);
+      line(plural(place.visits, "{n} fill-up here", "{n} fill-ups here"), true);
       const last = price(place.lastPricePerGallon, metric);
-      line(`Last: ${formatDate(place.lastVisit)}${last ? ` · ${last}` : ""}`);
+      line(last ? t("Last: {date} · {price}", { date: formatDate(place.lastVisit), price: last }) : t("Last: {date}", { date: formatDate(place.lastVisit) }));
       const average = price(place.averagePricePerGallon, metric);
-      if (place.visits > 1 && average) line(`Average: ${average}`);
+      if (place.visits > 1 && average) line(t("Average: {average}", { average: average }));
       L.circleMarker([place.latitude, place.longitude], {
         radius: 9,
         color: "#c97f17",
@@ -107,5 +108,5 @@ function LeafletMap({ places, metric }: { places: FillUpPlace[]; metric: boolean
     // Rebuilt only when the places or units change; `key` covers both.
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <div ref={element} className="fuel-map-canvas" data-testid="fuel-map" role="region" aria-label="Map of fill-up locations" />;
+  return <div ref={element} className="fuel-map-canvas" data-testid="fuel-map" role="region" aria-label={t("Map of fill-up locations")} />;
 }

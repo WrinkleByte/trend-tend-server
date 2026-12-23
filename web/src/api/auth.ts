@@ -3,6 +3,7 @@
 
 import { ApiError, apiFetch } from "./client";
 import type { TokenResponse } from "./types";
+import { t } from "../i18n/index.ts";
 
 // Mirrors MIN_PASSWORD_LENGTH in the backend's app/schemas/auth.py. The two
 // silently drifted once: the backend raised its minimum from 8 to 12 in the
@@ -11,7 +12,7 @@ import type { TokenResponse } from "./types";
 // as an opaque 422 the forms rendered as "Something went wrong." Keep in step.
 export const MIN_PASSWORD_LENGTH = 12;
 
-export const PASSWORD_HINT = `At least ${MIN_PASSWORD_LENGTH} characters.`;
+export const PASSWORD_HINT = t("At least {n} characters.", { n: MIN_PASSWORD_LENGTH });
 
 /**
  * Turns the backend's password-policy rejection into something a person can
@@ -24,7 +25,7 @@ export const PASSWORD_HINT = `At least ${MIN_PASSWORD_LENGTH} characters.`;
  */
 export function passwordPolicyError(err: unknown): string | null {
   if (err instanceof ApiError && err.status === 422 && err.message.includes('"password"')) {
-    return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+    return t("Password must be at least {n} characters.", { n: MIN_PASSWORD_LENGTH });
   }
   return null;
 }

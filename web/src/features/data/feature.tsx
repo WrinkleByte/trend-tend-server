@@ -4,10 +4,11 @@
 import { Navigate } from "react-router-dom";
 import type { FeatureModule } from "../../app/featureTypes";
 import { DataPage } from "./DataPage";
+import { t } from "../../i18n/index.ts";
 
 export const dataFeature: FeatureModule = {
   id: "data",
-  nav: { to: "/data", label: "Import & export", icon: "data", placement: "account" },
+  nav: { to: "/data", label: t("Import & export"), icon: "data", placement: "account" },
   routes: [
     { path: "/data", element: <Navigate to="/data/export" replace /> },
     { path: "/data/:tab", element: <DataPage /> },

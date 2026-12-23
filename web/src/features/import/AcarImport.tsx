@@ -7,9 +7,11 @@ import { createAsset } from '../../api/assets';
 import { createFuelLogsBulk } from '../../api/fuelLogs';
 import { createMaintenanceRecordsBulk } from '../../api/maintenanceRecords';
 import type { Asset, AssetType, CreateFuelLogRequest, MaintenanceRecordCreateInput } from '../../api/types';
-import { ASSET_TYPES } from '../assets/assetTypes';
+import { ASSET_TYPES, assetTypeWord } from '../assets/assetTypes';
 import { StatusMessage } from "../../components/StatusMessage";
 import { categoriesForAssetType, CUSTOM_CATEGORY_VALUE } from '../schedules/maintenanceAlerts';
+import { plural, t } from "../../i18n/index.ts";
+import { tr } from "../../i18n/rich.tsx";
 
 // aCar was a product later acquired by Fuelly (Vikunja #8) -- this mirrors
 // FuellyImport.tsx's overall shape (parse -> group by vehicle -> per-group
@@ -279,7 +281,7 @@ function parseServiceOrExpenseRecord(
 async function parseAcarBackup(file: File): Promise<AcarParseResult> {
   const zip = await JSZip.loadAsync(file);
   const vehiclesEntry = zip.file('vehicles.xml');
-  if (!vehiclesEntry) throw new Error('Missing vehicles.xml in aCar backup');
+  if (!vehiclesEntry) throw new Error(t("Missing vehicles.xml in aCar backup"));
 
   const parser = new DOMParser();
   const readXml = async (name: string): Promise<XMLDocument | null> => {
@@ -391,7 +393,7 @@ export function AcarImport({ assets, onAssetsCreated }: { assets: Asset[]; onAss
       setParseResult(parsed);
     } catch (err) {
       console.error('Failed to parse aCar backup:', err);
-      setError("Couldn't read that file as an aCar backup (.abp).");
+      setError(t("Couldn't read that file as an aCar backup (.abp)."));
     }
   };
 
@@ -431,7 +433,7 @@ export function AcarImport({ assets, onAssetsCreated }: { assets: Asset[]; onAss
       }
     } catch (err) {
       console.error('Import failed:', err);
-      alert('Import failed. Check console for details.');
+      alert(t("Import failed. Check console for details."));
     } finally {
       setImporting(false);
     }
@@ -448,11 +450,11 @@ export function AcarImport({ assets, onAssetsCreated }: { assets: Asset[]; onAss
 
   return (
     <section className="panel">
-      <h2>Import from aCar backup</h2>
-      <p>Bring in your vehicles, fuel-ups, service history, and other expenses from an aCar backup (.abp) file.</p>
+      <h2>{t("Import from aCar backup")}</h2>
+      <p>{t("Bring in your vehicles, fuel-ups, service history, and other expenses from an aCar backup (.abp) file.")}</p>
 
       <div style={{ marginTop: '16px' }}>
-        <h3>Step 1: Select aCar backup file</h3>
+        <h3>{t("Step 1: Select aCar backup file")}</h3>
         <input
           ref={fileInputRef}
           type="file"
@@ -460,18 +462,19 @@ export function AcarImport({ assets, onAssetsCreated }: { assets: Asset[]; onAss
           onChange={handleFileChange}
           style={{ marginBottom: '10px' }}
         />
-        {file && <p>✓ File selected: {file.name}</p>}
+        {file && <p>✓ {t("File selected: {name}", { name: file.name })}</p>}
         {error && <StatusMessage>{error}</StatusMessage>}
       </div>
 
       {parseResult && parseResult.vehicleGroups.length > 0 && (
         <div style={{ marginTop: '20px' }}>
-          <h3>Step 2: Review</h3>
+          <h3>{t("Step 2: Review")}</h3>
           <p>
-            Found {totalRecords} record{totalRecords === 1 ? '' : 's'} across {parseResult.vehicleGroups.length}{' '}
-            vehicle{parseResult.vehicleGroups.length === 1 ? '' : 's'}.
+            {plural(parseResult.vehicleGroups.length, "Found {records} across {n} vehicle.", "Found {records} across {n} vehicles.", {
+              records: plural(totalRecords, "{n} record", "{n} records"),
+            })}
             {parseResult.skippedVehicleCount > 0 &&
-              ` Skipped ${parseResult.skippedVehicleCount} unnamed vehicle${parseResult.skippedVehicleCount === 1 ? '' : 's'}.`}
+              " " + plural(parseResult.skippedVehicleCount, "Skipped {n} unnamed vehicle.", "Skipped {n} unnamed vehicles.")}
           </p>
 
           <ul style={{ marginTop: '10px', listStyle: 'none', padding: 0 }}>
@@ -479,13 +482,12 @@ export function AcarImport({ assets, onAssetsCreated }: { assets: Asset[]; onAss
               const matched = matchAsset(group.vehicleName);
               return (
                 <li key={group.vehicleName} style={{ marginBottom: '8px' }}>
-                  <strong>{group.vehicleName}</strong> — {group.fuelLogs.length} fuel,{' '}
-                  {group.maintenanceRecords.length} service/expense —{' '}
+                  <strong>{group.vehicleName}</strong> —{' '}
+                  {t("{fuel} fuel, {service} service/expense", { fuel: group.fuelLogs.length, service: group.maintenanceRecords.length })} —{' '}
                   {matched ? (
-                    `will import into existing "${matched.name}" (${matched.asset_type})`
+                    t("will import into existing \"{name}\" ({type})", { name: matched.name, type: assetTypeWord(matched.asset_type) })
                   ) : (
-                    <>
-                      will create a new{' '}
+                    tr("will create a new {type}", { type: (
                       <select
                         value={assetTypeFor(group)}
                         onChange={(e) =>
@@ -493,13 +495,13 @@ export function AcarImport({ assets, onAssetsCreated }: { assets: Asset[]; onAss
                         }
                         style={{ padding: '2px 4px' }}
                       >
-                        {ASSET_TYPES.map(t => (
-                          <option key={t.value} value={t.value}>
-                            {t.label.toLowerCase()}
+                        {ASSET_TYPES.map((at) => (
+                          <option key={at.value} value={at.value}>
+                            {assetTypeWord(at.value)}
                           </option>
                         ))}
                       </select>
-                    </>
+                    ) })
                   )}
                 </li>
               );
@@ -510,25 +512,25 @@ export function AcarImport({ assets, onAssetsCreated }: { assets: Asset[]; onAss
 
       {parseResult && totalRecords > 0 && (
         <div style={{ marginTop: '20px' }}>
-          <h3>Step 3: Import</h3>
+          <h3>{t("Step 3: Import")}</h3>
           <button onClick={handleImport} disabled={importing}>
-            {importing ? 'Importing...' : `Import ${totalRecords} records (${parseResult.vehicleGroups.length} assets)`}
+            {importing ? t("Importing…") : t("Import {records} records ({assets} assets)", { records: totalRecords, assets: parseResult.vehicleGroups.length })}
           </button>
         </div>
       )}
 
       {result && (
         <div className="notice notice-success">
-          <h3>Import complete</h3>
-          <p>✓ Fuel logs imported: {result.fuelImported}</p>
-          {result.fuelErrors > 0 && <p>✗ Fuel log errors: {result.fuelErrors}</p>}
-          <p>✓ Service/expense records imported: {result.maintenanceImported}</p>
-          {result.maintenanceErrors > 0 && <p>✗ Service/expense record errors: {result.maintenanceErrors}</p>}
-          {result.vehiclesCreated.length > 0 && <p>+ Created assets: {result.vehiclesCreated.join(', ')}</p>}
-          {result.vehiclesMatched.length > 0 && <p>Matched existing assets: {result.vehiclesMatched.join(', ')}</p>}
+          <h3>{t("Import complete")}</h3>
+          <p>✓ {t("Fuel logs imported: {n}", { n: result.fuelImported })}</p>
+          {result.fuelErrors > 0 && <p>✗ {t("Fuel log errors: {n}", { n: result.fuelErrors })}</p>}
+          <p>✓ {t("Service/expense records imported: {n}", { n: result.maintenanceImported })}</p>
+          {result.maintenanceErrors > 0 && <p>✗ {t("Service/expense record errors: {n}", { n: result.maintenanceErrors })}</p>}
+          {result.vehiclesCreated.length > 0 && <p>+ {t("Created assets: {names}", { names: result.vehiclesCreated.join(", ") })}</p>}
+          {result.vehiclesMatched.length > 0 && <p>{t("Matched existing assets: {names}", { names: result.vehiclesMatched.join(", ") })}</p>}
           {result.errorDetails.length > 0 && (
             <>
-              <p>Rows that failed to import:</p>
+              <p>{t("Rows that failed to import:")}</p>
               <ul>
                 {result.errorDetails.map((detail, i) => (
                   <li key={i}>{detail}</li>

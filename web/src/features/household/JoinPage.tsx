@@ -9,11 +9,13 @@ import { ApiError } from "../../api/client";
 import { acceptInvite, previewInvite } from "../../api/households";
 import { isAuthenticated, useAuthStore } from "../../auth/authStore";
 import { StatusMessage } from "../../components/StatusMessage";
+import { t } from "../../i18n/index.ts";
+import { tr } from "../../i18n/rich.tsx";
 
 const STATUS_MESSAGES: Record<string, string> = {
-  accepted: "This invite has already been used.",
-  revoked: "This invite has been revoked.",
-  expired: "This invite has expired.",
+  accepted: t("This invite has already been used."),
+  revoked: t("This invite has been revoked."),
+  expired: t("This invite has expired."),
 };
 
 export function JoinPage() {
@@ -43,7 +45,7 @@ export function JoinPage() {
       setAccessToken(tokens.access_token);
       navigate("/");
     },
-    onError: () => setError("Couldn't accept this invite — it may no longer be valid."),
+    onError: () => setError(t("Couldn't accept this invite — it may no longer be valid.")),
   });
 
   const registerMutation = useMutation({
@@ -57,8 +59,8 @@ export function JoinPage() {
       setError(
         passwordPolicyError(err) ??
           (err instanceof ApiError && err.status === 409
-            ? "That email is already registered — log in instead."
-            : "Something went wrong."),
+            ? t("That email is already registered — log in instead.")
+            : t("Something went wrong.")),
       ),
   });
 
@@ -71,7 +73,7 @@ export function JoinPage() {
   if (!token) {
     return (
       <div className="auth-page">
-        <p>This link is missing an invite token.</p>
+        <p>{t("This link is missing an invite token.")}</p>
       </div>
     );
   }
@@ -79,7 +81,7 @@ export function JoinPage() {
   if (isLoading) {
     return (
       <div className="auth-page">
-        <p>Loading invite…</p>
+        <p>{t("Loading invite…")}</p>
       </div>
     );
   }
@@ -87,7 +89,7 @@ export function JoinPage() {
   if (isError || !preview) {
     return (
       <div className="auth-page">
-        <p>This invite link isn&rsquo;t valid.</p>
+        <p>{t("This invite link isn’t valid.")}</p>
       </div>
     );
   }
@@ -95,7 +97,7 @@ export function JoinPage() {
   if (preview.status !== "pending") {
     return (
       <div className="auth-page">
-        <p>{STATUS_MESSAGES[preview.status] ?? "This invite is no longer valid."}</p>
+        <p>{STATUS_MESSAGES[preview.status] ?? t("This invite is no longer valid.")}</p>
       </div>
     );
   }
@@ -103,25 +105,27 @@ export function JoinPage() {
   return (
     <div className="auth-page">
       <div className="auth-form">
-        <h1>Join {preview.household_name}</h1>
+        <h1>{t("Join {household}", { household: preview.household_name })}</h1>
         <p>
-          You&rsquo;ve been invited to join as a <strong>{preview.role}</strong>, using{" "}
-          <strong>{preview.invited_email}</strong>.
+          {tr("You’ve been invited to join as {role}, using {email}.", {
+            role: <strong>{preview.role === "owner" ? t("an owner") : t("a member")}</strong>,
+            email: <strong>{preview.invited_email}</strong>,
+          })}
         </p>
         {error && <StatusMessage>{error}</StatusMessage>}
 
         {isAuthenticated() ? (
           <button type="button" disabled={acceptMutation.isPending} onClick={() => acceptMutation.mutate()}>
-            Accept invite
+            {t("Accept invite")}
           </button>
         ) : (
           <form onSubmit={handleRegisterSubmit}>
             <label>
-              Your name
+              {t("Your name")}
               <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} required />
             </label>
             <label>
-              Password
+              {t("Password")}
               <input
                 type="password"
                 value={password}
@@ -132,12 +136,12 @@ export function JoinPage() {
               <small className="field-hint">{PASSWORD_HINT}</small>
             </label>
             <button type="submit" disabled={registerMutation.isPending}>
-              Create account &amp; join
+              {t("Create account & join")}
             </button>
             <p>
-              Already have an account?{" "}
-              <Link to={`/login?next=${encodeURIComponent(`/join?token=${token}`)}`}>Log in</Link>, then this page
-              will let you accept the invite.
+              {tr("Already have an account? {link}, then this page will let you accept the invite.", {
+                link: <Link to={`/login?next=${encodeURIComponent(`/join?token=${token}`)}`}>{t("Log in")}</Link>,
+              })}
             </p>
           </form>
         )}

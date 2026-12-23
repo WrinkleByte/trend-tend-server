@@ -11,6 +11,7 @@ import type { NavEntry } from "../../app/featureTypes";
 import { logout } from "../../api/client";
 import { LegalNotice } from "../../components/LegalNotice";
 import { Icon } from "../../components/ui/Icon";
+import { t } from "../../i18n/index.ts";
 
 const NAV: NavEntry[] = FEATURES.flatMap((feature) => (feature.nav ? [feature.nav] : []));
 const PRIMARY = NAV.filter((entry) => entry.placement === "primary");
@@ -65,7 +66,7 @@ export function Layout() {
   return (
     <div className="shell">
       <a href="#main-content" className="skip-link">
-        Skip to main content
+        {t("Skip to main content")}
       </a>
 
       <aside className="shell-sidebar">
@@ -76,18 +77,18 @@ export function Layout() {
             {household && <small>{household.name}</small>}
           </span>
         </Link>
-        <nav className="shell-nav" aria-label="Main">
+        <nav className="shell-nav" aria-label={t("Main")}>
           {PRIMARY.map((entry) => (
             <NavItem key={entry.to} entry={entry} />
           ))}
         </nav>
-        <nav className="shell-nav shell-nav-account" aria-label="Account">
+        <nav className="shell-nav shell-nav-account" aria-label={t("Account")}>
           {ACCOUNT.map((entry) => (
             <NavItem key={entry.to} entry={entry} />
           ))}
           <button type="button" onClick={clear}>
             <Icon name="logout" />
-            <span>Log out</span>
+            <span>{t("Log out")}</span>
           </button>
         </nav>
       </aside>
@@ -95,7 +96,7 @@ export function Layout() {
       <header className="shell-topbar">
         <Link to="/" className="shell-brand">
           <img src="/icon-192.png" alt="" />
-          <span>Trend &amp; Tend</span>
+          <span>{t("Trend & Tend")}</span>
         </Link>
         {household && <span className="shell-topbar-household">{household.name}</span>}
       </header>
@@ -107,7 +108,7 @@ export function Layout() {
         <LegalNotice />
       </div>
 
-      <nav className="shell-tabbar" aria-label="Main">
+      <nav className="shell-tabbar" aria-label={t("Main")}>
         {PRIMARY.map((entry) => (
           <NavItem key={entry.to} entry={entry} />
         ))}
@@ -118,21 +119,21 @@ export function Layout() {
           onClick={() => setShowingMore(!showingMore)}
         >
           <Icon name="more" />
-          <span>More</span>
+          <span>{t("More")}</span>
         </button>
       </nav>
 
       {showingMore && (
         <>
-          <button type="button" className="shell-sheet-backdrop" aria-label="Close menu" onClick={() => setShowingMore(false)} />
-          <nav className="shell-sheet" aria-label="More">
+          <button type="button" className="shell-sheet-backdrop" aria-label={t("Close menu")} onClick={() => setShowingMore(false)} />
+          <nav className="shell-sheet" aria-label={t("More")}>
             {household && <span className="shell-sheet-title">{household.name}</span>}
             {ACCOUNT.map((entry) => (
               <NavItem key={entry.to} entry={entry} />
             ))}
             <button type="button" onClick={clear}>
               <Icon name="logout" />
-              <span>Log out</span>
+              <span>{t("Log out")}</span>
             </button>
           </nav>
         </>

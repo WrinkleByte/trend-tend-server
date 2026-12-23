@@ -4,6 +4,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { getInstanceSettings } from "../../api/instanceSettings";
+import { t } from "../../i18n/index.ts";
 
 function buildPairingPayload(server: string, token: string): string {
   return JSON.stringify({ v: 1, server, token });
@@ -36,14 +37,15 @@ export function PairingCodeReveal({
     <div className="token-reveal">
       {forName ? (
         <p>
-          Scan this from the app&rsquo;s pairing screen on {forName}&rsquo;s phone or tablet. That device will sync
-          as {forName}. The code is shown only once.
+          {t("Scan this from the app’s pairing screen on {name}’s phone or tablet. That device will sync as {name}. The code is shown only once.", {
+            name: forName,
+          })}
         </p>
       ) : (
-        <p>Copy this token now — it won&rsquo;t be shown again.</p>
+        <p>{t("Copy this token now — it won’t be shown again.")}</p>
       )}
       <code>{token}</code>
-      {!forName && <p>Or scan this code from the mobile app&rsquo;s pairing screen:</p>}
+      {!forName && <p>{t("Or scan this code from the mobile app’s pairing screen:")}</p>}
       {/* marginSize 4 = the white "quiet zone" the QR spec requires around
           the code. qrcode.react v4 defaults it to 0, so the code sat flush on
           the dark panel with no edge to find: Android's ML Kit scanner failed
@@ -57,10 +59,10 @@ export function PairingCodeReveal({
         bgColor="#ffffff"
         fgColor="#000000"
         level="M"
-        title="Pairing QR code"
+        title={t("Pairing QR code")}
       />
       <button type="button" onClick={onDone}>
-        Done
+        {t("Done")}
       </button>
     </div>
   );

@@ -11,6 +11,8 @@ import {
 } from "../../api/maintenanceSchedules";
 import type { IntervalType, MaintenanceSchedule } from "../../api/types";
 import { storedUnlessUnchanged, usageForDisplay, usageToStored, usesKilometres, type UnitSystem } from "../../lib/units";
+import { t } from "../../i18n/index.ts";
+import { formatDate } from "../../lib/format";
 
 export function SchedulesSection({ assetId, assetType, units }: { assetId: string; assetType: string; units: UnitSystem }) {
   // A distance interval is stored in miles (hours for equipment) and typed in the asset's units.
@@ -111,14 +113,14 @@ export function SchedulesSection({ assetId, assetType, units }: { assetId: strin
 
   return (
     <section>
-      <h2>Reminders</h2>
+      <h2>{t("Reminders")}</h2>
       <form className="inline-form" onSubmit={handleSubmit}>
-        <input placeholder="e.g. Oil change" value={name} onChange={(e) => setName(e.target.value)} />
+        <input placeholder={t("e.g. Oil change")} value={name} onChange={(e) => setName(e.target.value)} />
         {supportsUsageInterval && (
           <select value={intervalType} onChange={(e) => setIntervalType(e.target.value as IntervalType)}>
-            <option value="time">Time-based</option>
-            <option value="usage">{assetType === "equipment" ? "Usage-based (hours)" : `Usage-based (${usageUnit})`}</option>
-            <option value="both">Both</option>
+            <option value="time">{t("Time-based")}</option>
+            <option value="usage">{assetType === "equipment" ? t("Usage-based (hours)") : t("Usage-based ({unit})", { unit: usageUnit })}</option>
+            <option value="both">{t("Both")}</option>
           </select>
         )}
         {intervalType !== "usage" && (
@@ -126,7 +128,7 @@ export function SchedulesSection({ assetId, assetType, units }: { assetId: strin
             type="number"
             value={intervalDays}
             onChange={(e) => setIntervalDays(e.target.value)}
-            title="Repeat every N days"
+            title={t("Repeat every N days")}
           />
         )}
         {intervalType !== "time" && (
@@ -134,27 +136,27 @@ export function SchedulesSection({ assetId, assetType, units }: { assetId: strin
             type="number"
             value={intervalUsageAmount}
             onChange={(e) => setIntervalUsageAmount(e.target.value)}
-            title={`Repeat every N ${usageUnit}`}
+            title={t("Repeat every N {unit}", { unit: usageUnit })}
           />
         )}
         <button type="submit" disabled={createMutation.isPending}>
-          Add reminder
+          {t("Add reminder")}
         </button>
       </form>
 
-      {isLoading && <p>Loading…</p>}
+      {isLoading && <p>{t("Loading…")}</p>}
       <ul className="schedule-list">
         {schedules?.map((schedule) =>
           editingId === schedule.id ? (
             <li key={schedule.id}>
               <form className="inline-form" onSubmit={(e) => handleEditSubmit(e, schedule.id)}>
-                <input placeholder="e.g. Oil change" value={editName} onChange={(e) => setEditName(e.target.value)} />
+                <input placeholder={t("e.g. Oil change")} value={editName} onChange={(e) => setEditName(e.target.value)} />
                 {editIntervalType !== "usage" && (
                   <input
                     type="number"
                     value={editIntervalDays}
                     onChange={(e) => setEditIntervalDays(e.target.value)}
-                    title="Repeat every N days"
+                    title={t("Repeat every N days")}
                   />
                 )}
                 {editIntervalType !== "time" && (
@@ -162,37 +164,37 @@ export function SchedulesSection({ assetId, assetType, units }: { assetId: strin
                     type="number"
                     value={editIntervalUsageAmount}
                     onChange={(e) => setEditIntervalUsageAmount(e.target.value)}
-                    title={`Repeat every N ${usageUnit}`}
+                    title={t("Repeat every N {unit}", { unit: usageUnit })}
                   />
                 )}
                 <label className="check-label">
                   <input type="checkbox" checked={editActive} onChange={(e) => setEditActive(e.target.checked)} />
-                  Active
+                  {t("Active")}
                 </label>
                 <button type="submit" disabled={updateMutation.isPending}>
-                  Save
+                  {t("Save")}
                 </button>
                 <button type="button" className="secondary" onClick={() => setEditingId(null)}>
-                  Cancel
+                  {t("Cancel")}
                 </button>
               </form>
             </li>
           ) : (
             <li key={schedule.id} className={schedule.is_overdue ? "overdue" : ""}>
               <span>{schedule.name}</span>
-              <span>{schedule.next_due_date ? `Due ${schedule.next_due_date}` : "No due date yet"}</span>
-              {schedule.is_overdue && <span className="badge">Overdue</span>}
+              <span>{schedule.next_due_date ? t("Due {date}", { date: formatDate(schedule.next_due_date) }) : t("No due date yet")}</span>
+              {schedule.is_overdue && <span className="badge">{t("Overdue")}</span>}
               <button type="button" onClick={() => startEdit(schedule)}>
-                Edit
+                {t("Edit")}
               </button>
               <button type="button" className="danger" onClick={() => deleteMutation.mutate(schedule.id)}>
-                Delete
+                {t("Delete")}
               </button>
             </li>
           ),
         )}
       </ul>
-      {schedules?.length === 0 && <p>No reminders set.</p>}
+      {schedules?.length === 0 && <p>{t("No reminders set.")}</p>}
     </section>
   );
 }

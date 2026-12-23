@@ -10,6 +10,7 @@ import { formatDate, formatMoney } from "../../lib/format";
 import { useAssetCosts } from "./useAssetCosts";
 import { distanceLabel, readingForDisplay } from "../../lib/units";
 import { useUnitSystem } from "../units/useUnitSystem";
+import { locale, plural, t } from "../../i18n/index.ts";
 
 /** The numbers at the top of an asset's Overview tab. Shares its queries
  * with the Service and Fuel tabs (same query keys), so switching tabs
@@ -37,39 +38,42 @@ export function AssetOverview({ asset }: { asset: Asset }) {
     <div className="stat-row">
       {isVehicle && mileage != null && (
         <div className="stat-tile">
-          <span className="stat-label">Odometer</span>
+          <span className="stat-label">{t("Odometer")}</span>
           <span className="stat-value">
-            {readingForDisplay(mileage, units).toLocaleString()} <small>{distanceLabel(units)}</small>
+            {readingForDisplay(mileage, units).toLocaleString(locale())} <small>{distanceLabel(units)}</small>
           </span>
         </div>
       )}
       <div className="stat-tile">
-        <span className="stat-label">Service cost</span>
+        <span className="stat-label">{t("Service cost")}</span>
         <span className="stat-value">{formatMoney(serviceTotal)}</span>
         <span className="stat-note">
-          {records?.length ?? 0} record{records?.length === 1 ? "" : "s"}
-          {lastService ? ` · last ${formatDate(lastService)}` : ""}
+          {lastService
+            ? plural(records?.length ?? 0, "{n} record · last {date}", "{n} records · last {date}", { date: formatDate(lastService) })
+            : plural(records?.length ?? 0, "{n} record", "{n} records")}
         </span>
       </div>
       {isVehicle && (
         <div className="stat-tile">
-          <span className="stat-label">Fuel cost</span>
+          <span className="stat-label">{t("Fuel cost")}</span>
           <span className="stat-value">{formatMoney(fuelTotal)}</span>
           <span className="stat-note">
-            {fuelLogs?.length ?? 0} fill-up{fuelLogs?.length === 1 ? "" : "s"}
+            {plural(fuelLogs?.length ?? 0, "{n} fill-up", "{n} fill-ups")}
           </span>
         </div>
       )}
       {/* The bottom line, as on the apps' Cost Trends row; the breakdown is on the Costs tab. */}
       <Link className="stat-tile" to={`/assets/${asset.id}/costs`} data-testid="overview-cost-of-ownership">
-        <span className="stat-label">{ownership.saleKnown ? "Net cost of ownership" : "Cost of ownership"}</span>
+        <span className="stat-label">{ownership.saleKnown ? t("Net cost of ownership") : t("Cost of ownership")}</span>
         <span className="stat-value">{formatMoney(ownership.netCost)}</span>
         <span className="stat-note">
           {ownership.perYear != null
-            ? `${formatMoney(ownership.perYear)} per year owned`
+            ? t("{amount} per year owned", { amount: formatMoney(ownership.perYear) })
             : ownership.purchaseKnown
-              ? `Bought for ${formatMoney(ownership.purchase)}${asset.purchase_date ? ` · ${formatDate(asset.purchase_date)}` : ""}`
-              : "No purchase price entered"}
+              ? asset.purchase_date
+                ? t("Bought for {amount} · {date}", { amount: formatMoney(ownership.purchase), date: formatDate(asset.purchase_date) })
+                : t("Bought for {amount}", { amount: formatMoney(ownership.purchase) })
+              : t("No purchase price entered")}
         </span>
       </Link>
     </div>
