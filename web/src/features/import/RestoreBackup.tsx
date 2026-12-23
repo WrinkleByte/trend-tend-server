@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import { ApiError } from '../../api/client';
 import { restoreBackup, type RestoreConflict, type RestoreSummary } from '../../api/restore';
 import { StatusMessage } from "../../components/StatusMessage";
-import { t } from "../../i18n/index.ts";
+import { plural, t } from "../../i18n/index.ts";
 import { tr } from "../../i18n/rich.tsx";
 
 interface RestoreState {
@@ -135,9 +135,11 @@ export function RestoreBackup({ onRestored }: RestoreBackupProps) {
               schedules: state.summary.maintenance_schedules,
               files: state.summary.attachments,
             })}
+            {(state.summary.trip_logs ?? 0) > 0 &&
+              " " + plural(state.summary.trip_logs ?? 0, "{n} trip restored.", "{n} trips restored.")}
             {state.summary.skipped_attachments > 0 &&
               " " +
-                t("{n} attachment(s) skipped (no file bundled in the backup, or a kind this platform can't link).", {
+                t("{n} attachment(s) skipped (no file bundled in the backup, or nothing in the backup to attach it to).", {
                   n: state.summary.skipped_attachments,
                 })}
           </p>

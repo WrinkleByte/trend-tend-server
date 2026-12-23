@@ -10,6 +10,9 @@ export interface RestoreSummary {
   maintenance_schedules: number;
   attachments: number;
   skipped_attachments: number;
+  /** Servers before 1.13.1 don't send these. */
+  trip_logs?: number;
+  maintenance_categories?: number;
 }
 
 export interface RestoreConflict {

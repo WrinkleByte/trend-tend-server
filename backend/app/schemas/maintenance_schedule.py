@@ -41,6 +41,9 @@ class MaintenanceScheduleResponse(BaseModel):
     usage_field: str | None
     anchor_date: date | None
     anchor_usage_value: int | None
+    # The service record that last completed this reminder. Carried so a backup
+    # (the web's export is built from this response) keeps the link.
+    last_completed_record_id: uuid.UUID | None = None
     active: bool
     dismissed_at: datetime | None
     next_due_date: date | None

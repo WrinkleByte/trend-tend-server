@@ -12,12 +12,14 @@ class RestoreSummary(BaseModel):
     fuel_logs: int
     maintenance_records: int
     maintenance_schedules: int
+    # Defaults keep this additive for older web apps that read only the fields above.
+    trip_logs: int = 0
+    maintenance_categories: int = 0
     attachments: int
-    # fuel_log/trip_log attachments have no backend join table to restore
-    # into (see RecordAttachment's doc comment in maintenance_record.py --
-    # backend attachments only link to a maintenance_record or an asset
-    # photo) -- counted separately rather than silently dropped, so a
-    # backup containing them doesn't look like it "fully" restored.
+    # Files that couldn't be restored: a row with no file in the archive (the
+    # backup was made without files), an owner that isn't in the backup, or a
+    # kind this server doesn't know -- counted rather than silently dropped, so
+    # such a backup doesn't look like it fully restored.
     skipped_attachments: int
 
 
