@@ -20,7 +20,8 @@ interface ExportSummary {
 
 export function ExportPage() {
   const [format, setFormat] = useState<ExportFormat>('json');
-  const [includeAttachments, setIncludeAttachments] = useState(false);
+  // On by default, as on the phones: a backup without its files isn't one.
+  const [includeAttachments, setIncludeAttachments] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [summary, setSummary] = useState<ExportSummary | null>(null);
@@ -137,7 +138,7 @@ export function ExportPage() {
             onChange={(e) => setIncludeAttachments(e.target.checked)}
             style={{ marginTop: '4px' }}
           />
-          Include attachment files (receipts, photos) — downloads every file, may take a while
+          Include attachment files (receipts, photos, manuals) — downloads every file, may take a while
         </label>
       </section>
 
