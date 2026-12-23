@@ -6,14 +6,6 @@ import { useState } from "react";
 import { listFuelLogs } from "../../api/fuelLogs";
 import type { Asset, FuelLog } from "../../api/types";
 import { allTimeAverage, economyForDisplay, economyUnitLabel, mpgSeries, todayIso, trailingAverage } from "../../lib/costs";
-import {
-  ECONOMY_UNITS,
-  defaultEconomyUnit,
-  economyMenuLabel,
-  economyUnit,
-  setPreferredEconomyUnit,
-  type EconomyUnit,
-} from "../../lib/units";
 import { useUnitSystem } from "../units/useUnitSystem";
 import { formatDate } from "../../lib/format";
 import { PeriodPicker } from "../assets/CostsSection";
@@ -61,23 +53,6 @@ export function FuelEconomyChart({ asset, logs }: { asset: Asset; logs: FuelLog[
     <section className="fuel-economy" aria-labelledby="fuel-economy-heading">
       <h2 id="fuel-economy-heading">Fuel Economy</h2>
       <PeriodPicker value={period} onChange={setPeriod} label="Fuel economy time range" />
-      {/* This browser's choice, like each phone's own Fuel Economy Unit setting. */}
-      <label className="economy-unit-picker">
-        Show as{" "}
-        <select
-          value={economyUnit(units)}
-          onChange={(e) => {
-            const chosen = e.target.value as EconomyUnit;
-            setPreferredEconomyUnit(chosen === defaultEconomyUnit(units) ? null : chosen);
-          }}
-        >
-          {ECONOMY_UNITS.map((u) => (
-            <option key={u} value={u}>
-              {economyMenuLabel(u)}
-            </option>
-          ))}
-        </select>
-      </label>
       {points.length < 2 ? (
         <div className="chart-empty">
           <strong>Not Enough Data Yet</strong>

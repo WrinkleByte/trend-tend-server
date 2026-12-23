@@ -7,6 +7,7 @@ import { ApiTokensPage } from "./ApiTokensPage";
 import { DangerZoneSection } from "./DangerZoneSection";
 import { DisplaySection } from "./DisplaySection";
 import { InstanceSettingsSection } from "./InstanceSettingsSection";
+import { RegionalSection } from "./RegionalSection";
 import { RegistrationSection } from "./RegistrationSection";
 import { UserManagementSection } from "./UserManagementSection";
 
@@ -32,6 +33,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     sections: [
       { id: "devices", label: "Phones & devices", element: <ApiTokensPage /> },
       { id: "display", label: "Display", element: <DisplaySection /> },
+      { id: "regional", label: "Regional", element: <RegionalSection /> },
     ],
   },
   {
