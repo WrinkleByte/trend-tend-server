@@ -17,6 +17,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    version: "1.13.1",
+    date: "2026-12-23",
+    summary:
+      "Restoring a backup brings back everything in it: trips, Library documents, every photo, map locations, service specs and settings, checked by a full backup-and-restore test.",
+  },
+  {
     version: "1.13.0",
     date: "2026-12-23",
     summary:
