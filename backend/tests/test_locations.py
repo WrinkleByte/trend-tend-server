@@ -67,6 +67,20 @@ async def test_assets_can_be_at_nested_properties(client, auth_headers):
     }
 
 
+async def test_a_property_without_details_still_tells_older_apps_its_parent(
+    client, auth_headers
+):
+    house = await _create(client, auth_headers, "property", "House")
+    shed = await _create(
+        client, auth_headers, "property", "Shed", location_asset_id=house["id"]
+    )
+    assert shed["property_details"]["parent_asset_id"] == house["id"]
+    ring = await _create(
+        client, auth_headers, "valuable", "Ring", location_asset_id=house["id"]
+    )
+    assert ring["valuable_details"]["linked_property_asset_id"] == house["id"]
+
+
 async def test_moving_and_clearing_a_location(client, auth_headers):
     house = await _create(client, auth_headers, "property", "House")
     garage = await _create(client, auth_headers, "property", "Garage")
