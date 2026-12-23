@@ -10,7 +10,7 @@ import { AttachmentsSection } from "../attachments/AttachmentsSection";
 import { PendingAttachmentPicker } from "../attachments/PendingAttachmentPicker";
 import { GridField } from "../../components/GridField";
 import { WHOLE_NUMBER_INPUT } from "../../components/wholeNumberInput";
-import { formatMoney } from "../../lib/format";
+import { formatDate, formatMoney } from "../../lib/format";
 import { fuelReadingIsHours, fuelReadingLabel, fuelTracksEconomy } from "./fuelReading";
 import {
   distanceLabel,
@@ -33,6 +33,7 @@ import {
 import { useUnitSystem } from "../units/useUnitSystem";
 import { afterSave, fuelTrends, type FillUpSaved } from "../../lib/fuelTrend";
 import { FillUpSavedDialog, TrendChip } from "./FuelTrend";
+import { locale, t } from "../../i18n/index.ts";
 
 // Keeps the quick-add inline form to the fields people actually fill in at
 // the pump -- octane/cetane/gas_brand/location/additive/mpg/cost_per_gallon
@@ -62,7 +63,7 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
   const readingStored = (value: number) => (readingIsHours ? Math.round(value) : distanceToMiles(value, units));
   const readingPlaceholder = readingIsHours ? readingLabel : `${readingLabel} (${distanceLabel(units)})`;
   const volume = volumeName(units);
-  const perVolume = `Cost per ${volumeLabel(units) === "L" ? "litre" : "gallon"}`;
+  const perVolume = volumeLabel(units) === "L" ? t("Cost per litre") : t("Cost per gallon");
   const trends = tracksEconomy && logs ? fuelTrends(logs, units) : null;
   // After adding a fill-up, its economy and trend until OK (#210).
   const [savedFillUp, setSavedFillUp] = useState<FillUpSaved | null>(null);
@@ -227,14 +228,14 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
   // to fuel/service/trip records per explicit follow-up request rather than
   // left as a latent gap like the other unguarded deletes in this app.
   function handleDelete(logId: string, performedAt: string) {
-    if (window.confirm(`Permanently delete the fuel-up from ${performedAt.slice(0, 10)}? This cannot be undone.`)) {
+    if (window.confirm(t("Permanently delete the fuel-up from {date}? This cannot be undone.", { date: formatDate(performedAt.slice(0, 10)) }))) {
       deleteMutation.mutate(logId);
     }
   }
 
   return (
     <section>
-      <h2>Fuel log</h2>
+      <h2>{t("Fuel log")}</h2>
       <form className="inline-form" onSubmit={handleSubmit}>
         <input type="date" value={performedAt} onChange={(e) => setPerformedAt(e.target.value)} required />
         <input
@@ -248,14 +249,14 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
             <input
               type="number"
               step="0.001"
-              placeholder={swipes.length > 1 ? `${volume} (swipe ${i + 1})` : volume}
+              placeholder={swipes.length > 1 ? t("{volume} (swipe {n})", { volume, n: i + 1 }) : volume}
               value={swipe.gallons}
               onChange={(e) => updateSwipe(i, "gallons", e.target.value)}
             />
             <input
               type="number"
               step="0.01"
-              placeholder={swipes.length > 1 ? `Cost (swipe ${i + 1})` : "Total cost"}
+              placeholder={swipes.length > 1 ? t("Cost (swipe {n})", { n: i + 1 }) : t("Total cost")}
               value={swipe.cost}
               onChange={(e) => updateSwipe(i, "cost", e.target.value)}
             />
@@ -263,10 +264,10 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
               <button
                 type="button"
                 className="link-button"
-                aria-label={`Remove swipe ${i + 1}`}
+                aria-label={t("Remove swipe {n}", { n: i + 1 })}
                 onClick={() => setSwipes((rows) => rows.filter((_, r) => r !== i))}
               >
-                &times;
+                {t("×")}
               </button>
             )}
           </span>
@@ -276,7 +277,7 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
           className="link-button"
           onClick={() => setSwipes((rows) => [...rows, { gallons: "", cost: "" }])}
         >
-          + Another swipe
+          {t("+ Another swipe")}
         </button>
         {swipes.length > 1 && (
           <span className="fuel-swipe-total">
@@ -286,23 +287,23 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
         )}
         <label className="check-label" style={{ marginBottom: 0 }}>
           <input type="checkbox" checked={isFillUp} onChange={(e) => setIsFillUp(e.target.checked)} />
-          Full tank
+          {t("Full tank")}
         </label>
         <button type="submit" disabled={createMutation.isPending}>
-          Add fuel-up
+          {t("Add fuel-up")}
         </button>
       </form>
       <PendingAttachmentPicker files={pendingFiles} onFilesChange={setPendingFiles} />
       {savedFillUp && <FillUpSavedDialog saved={savedFillUp} units={units} assetName={asset.name} onOk={() => setSavedFillUp(null)} />}
 
-      {isLoading && <p>Loading…</p>}
+      {isLoading && <p>{t("Loading…")}</p>}
       <ul className="record-list">
         {logs?.map((log) =>
           editingId === log.id ? (
             <li key={log.id}>
               <form className="record-edit-form" onSubmit={(e) => handleEditSubmit(e, log.id)}>
                 <div className="field-grid field-compact">
-                  <GridField label="Date" type="date" value={editPerformedAt} onChange={setEditPerformedAt} />
+                  <GridField label={t("Date")} type="date" value={editPerformedAt} onChange={setEditPerformedAt} />
                   <GridField
                     label={readingPlaceholder}
                     {...WHOLE_NUMBER_INPUT}
@@ -324,7 +325,7 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
                     onChange={setEditCostPerGallon}
                   />
                   <GridField
-                    label="Total cost"
+                    label={t("Total cost")}
                     type="number"
                     step="0.01"
                     value={editTotalCost}
@@ -340,21 +341,21 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
                       onChange={setEditMpg}
                     />
                   )}
-                  <GridField label="Octane" type="number" value={editOctane} onChange={setEditOctane} />
-                  <GridField label="Cetane" type="number" value={editCetane} onChange={setEditCetane} />
-                  <GridField label="Gas brand" value={editGasBrand} onChange={setEditGasBrand} />
-                  <GridField label="Location" value={editLocation} onChange={setEditLocation} />
-                  <GridField label="Additive" value={editAdditive} onChange={setEditAdditive} />
+                  <GridField label={t("Octane")} type="number" value={editOctane} onChange={setEditOctane} />
+                  <GridField label={t("Cetane")} type="number" value={editCetane} onChange={setEditCetane} />
+                  <GridField label={t("Gas brand")} value={editGasBrand} onChange={setEditGasBrand} />
+                  <GridField label={t("Location")} value={editLocation} onChange={setEditLocation} />
+                  <GridField label={t("Additive")} value={editAdditive} onChange={setEditAdditive} />
                   <label className="check-label">
                     <input
                       type="checkbox"
                       checked={editIsFillUp}
                       onChange={(e) => setEditIsFillUp(e.target.checked)}
                     />
-                    Full tank
+                    {t("Full tank")}
                   </label>
                   <div className="field-full form-field">
-                    <label htmlFor="fuel-edit-notes">Notes</label>
+                    <label htmlFor="fuel-edit-notes">{t("Notes")}</label>
                     <textarea
                       id="fuel-edit-notes"
                       rows={2}
@@ -365,10 +366,10 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
                 </div>
                 <div className="form-actions" style={{ marginTop: 12 }}>
                   <button type="submit" disabled={updateMutation.isPending}>
-                    Save
+                    {t("Save")}
                   </button>
                   <button type="button" className="secondary" onClick={() => setEditingId(null)}>
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </div>
               </form>
@@ -376,18 +377,18 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
           ) : (
             <li key={log.id}>
               <div className="record-row">
-                <span className="record-date">{log.performed_at.slice(0, 10)}</span>
-                <span className="record-category">{log.is_fill_up ? "full tank" : "partial"}</span>
+                <span className="record-date">{formatDate(log.performed_at.slice(0, 10))}</span>
+                <span className="record-category">{log.is_fill_up ? t("full tank") : t("partial")}</span>
                 <span className="record-description">
                   {/* A null volume renders as nothing at all in JSX, which
                       would leave a stray " gal" — say so explicitly instead. */}
                   {log.gallons != null
-                    ? `${volumeForDisplay(Number(log.gallons), units).toLocaleString(undefined, { maximumFractionDigits: 3 })} ${volumeLabel(units)}`
-                    : "volume not recorded"}
+                    ? `${volumeForDisplay(Number(log.gallons), units).toLocaleString(locale(), { maximumFractionDigits: 3 })} ${volumeLabel(units)}`
+                    : t("volume not recorded")}
                   {log.odometer_reading != null
                     ? readingIsHours
-                      ? ` at ${log.odometer_reading.toLocaleString()} hrs`
-                      : ` at ${readingShown(log.odometer_reading).toLocaleString()} ${distanceLabel(units)}`
+                      ? " " + t("at {reading} {unit}", { reading: log.odometer_reading, unit: t("hrs") })
+                      : " " + t("at {reading} {unit}", { reading: readingShown(log.odometer_reading), unit: distanceLabel(units) })
                     : ""}
                   {log.gas_brand ? ` • ${log.gas_brand}` : ""}
                   {log.location ? ` • ${log.location}` : ""}
@@ -396,7 +397,7 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
                   {log.total_cost != null ? formatMoney(log.total_cost) : ""}
                   {trends?.get(log.id) && (
                     <span className="record-economy">
-                      {trends.get(log.id)!.economy.toLocaleString(undefined, {
+                      {trends.get(log.id)!.economy.toLocaleString(locale(), {
                         minimumFractionDigits: 1,
                         maximumFractionDigits: 1,
                       })}{" "}
@@ -409,13 +410,13 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
                 </span>
                 <div className="record-actions">
                   <button type="button" onClick={() => setExpandedId(expandedId === log.id ? null : log.id)}>
-                    {expandedId === log.id ? "Hide photos" : "Photos"}
+                    {expandedId === log.id ? t("Hide photos") : t("Photos")}
                   </button>
                   <button type="button" onClick={() => startEdit(log)}>
-                    Edit
+                    {t("Edit")}
                   </button>
                   <button type="button" className="danger" onClick={() => handleDelete(log.id, log.performed_at)}>
-                    Delete
+                    {t("Delete")}
                   </button>
                 </div>
               </div>
@@ -428,7 +429,7 @@ export function FuelLogsSection({ asset }: { asset: Asset }) {
           ),
         )}
       </ul>
-      {logs?.length === 0 && <p>No fuel-ups logged yet.</p>}
+      {logs?.length === 0 && <p>{t("No fuel-ups logged yet.")}</p>}
     </section>
   );
 }

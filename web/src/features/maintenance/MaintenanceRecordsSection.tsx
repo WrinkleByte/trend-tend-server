@@ -23,7 +23,7 @@ import { AttachmentsSection } from "../attachments/AttachmentsSection";
 import { PendingAttachmentPicker } from "../attachments/PendingAttachmentPicker";
 import { GridField } from "../../components/GridField";
 import { WHOLE_NUMBER_INPUT } from "../../components/wholeNumberInput";
-import { formatMoney } from "../../lib/format";
+import { formatDate, formatMoney } from "../../lib/format";
 import {
   BRAND,
   CAPACITY,
@@ -35,6 +35,7 @@ import {
   structuredFieldsFor,
 } from "./recordStructuredFields";
 import { distanceLabel, storedUnlessUnchanged, usageForDisplay, usageToStored, type UnitSystem } from "../../lib/units";
+import { locale, t } from "../../i18n/index.ts";
 
 export function MaintenanceRecordsSection({ assetId, assetType, units }: { assetId: string; assetType: string; units: UnitSystem }) {
   const CATEGORIES = categoriesForAssetType(assetType);
@@ -42,7 +43,7 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
   // equipment carry a reading, and equipment's is engine hours. A distance
   // is stored in miles and shown in the asset's units, as in the apps.
   const tracksUsage = assetType === "vehicle" || assetType === "equipment";
-  const usageLabel = assetType === "equipment" ? "Hours" : `Odometer (${distanceLabel(units)})`;
+  const usageLabel = assetType === "equipment" ? t("Hours") : t("Odometer ({unit})", { unit: distanceLabel(units) });
   const readingShown = (stored: number) => usageForDisplay(stored, assetType, units);
   const readingStored = (value: number) => usageToStored(value, assetType, units);
   const queryClient = useQueryClient();
@@ -269,14 +270,14 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
   // single-click delete on this same section).
   function handleDelete(recordId: string, performedAt: string, category: string, customCategory: string | null) {
     const label = displayCategory(category, customCategory);
-    if (window.confirm(`Permanently delete this ${label} record from ${performedAt.slice(0, 10)}? This cannot be undone.`)) {
+    if (window.confirm(t("Permanently delete this {label} record from {date}? This cannot be undone.", { label: label, date: formatDate(performedAt.slice(0, 10)) }))) {
       deleteMutation.mutate(recordId);
     }
   }
 
   return (
     <section>
-      <h2>Service history</h2>
+      <h2>{t("Service history")}</h2>
       <form className="inline-form" onSubmit={handleSubmit}>
         <input type="date" value={performedAt} onChange={(e) => setPerformedAt(e.target.value)} required />
         <select value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -287,7 +288,7 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
           ))}
         </select>
         <textarea
-          placeholder="Description"
+          placeholder={t("Description")}
           rows={2}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
@@ -295,7 +296,7 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
         <input
           type="number"
           step="0.01"
-          placeholder="Cost"
+          placeholder={t("Cost")}
           value={cost}
           onChange={(e) => setCost(e.target.value)}
         />
@@ -309,12 +310,12 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
           />
         )}
         <button type="submit" disabled={createMutation.isPending}>
-          Add record
+          {t("Add record")}
         </button>
       </form>
       <details className="additional-categories">
         <summary>
-          Additional categories{additionalCategories.size > 0 ? ` (${additionalCategories.size})` : ""}
+          {additionalCategories.size > 0 ? t("Additional categories ({n})", { n: additionalCategories.size }) : t("Additional categories")}
         </summary>
         <div className="additional-categories-list">
           {CATEGORIES.filter((c) => c !== CUSTOM_CATEGORY_VALUE).map((c) => (
@@ -345,7 +346,7 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
         </div>
         <div className="additional-categories-add">
           <input
-            placeholder="Add new category"
+            placeholder={t("Add new category")}
             value={newAdditionalCategoryName}
             onChange={(e) => setNewAdditionalCategoryName(e.target.value)}
           />
@@ -359,7 +360,7 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
               setNewAdditionalCategoryName("");
             }}
           >
-            Add
+            {t("Add")}
           </button>
         </div>
       </details>
@@ -368,8 +369,9 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
       {pendingMatch && (
         <div className="schedule-match-prompt">
           <p>
-            This matches {pendingMatch.schedules.length === 1 ? "an active reminder" : "active reminders"} for this
-            asset. Clear it too?
+            {pendingMatch.schedules.length === 1
+              ? t("This matches an active reminder for this asset. Clear it too?")
+              : t("This matches active reminders for this asset. Clear them too?")}
           </p>
           <ul>
             {pendingMatch.schedules.map((s) => (
@@ -381,7 +383,7 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
                     onChange={() => toggleMatchSelected(s.id)}
                   />
                   {s.name}
-                  {s.next_due_date ? ` (due ${s.next_due_date})` : ""}
+                  {s.next_due_date ? " " + t("(due {date})", { date: formatDate(s.next_due_date) }) : ""}
                 </label>
               </li>
             ))}
@@ -392,16 +394,16 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
               onClick={() => clearMatchingSchedulesMutation.mutate()}
               disabled={clearMatchingSchedulesMutation.isPending || pendingMatch.selected.size === 0}
             >
-              Confirm
+              {t("Confirm")}
             </button>
             <button type="button" onClick={() => setPendingMatch(null)}>
-              Skip
+              {t("Skip")}
             </button>
           </div>
         </div>
       )}
 
-      {isLoading && <p>Loading…</p>}
+      {isLoading && <p>{t("Loading…")}</p>}
       <ul className="record-list">
         {records?.map((record) =>
           editingId === record.id ? (
@@ -409,13 +411,13 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
               <form className="record-edit-form" onSubmit={(e) => handleEditSubmit(e, record.id)}>
                 <div className="field-grid field-compact">
                   <GridField
-                    label="Date"
+                    label={t("Date")}
                     type="date"
                     value={editPerformedAt}
                     onChange={setEditPerformedAt}
                   />
                   <div className="form-field">
-                    <label htmlFor="record-edit-category">Category</label>
+                    <label htmlFor="record-edit-category">{t("Category")}</label>
                     <select
                       id="record-edit-category"
                       value={editCategory}
@@ -437,13 +439,14 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
                     </select>
                   </div>
                   {editCategory === CUSTOM_CATEGORY_VALUE && (
-                    <GridField label="Custom category" value={editCustomCategory} onChange={setEditCustomCategory} />
+                    <GridField label={t("Custom category")} value={editCustomCategory} onChange={setEditCustomCategory} />
                   )}
                   <div className="field-full form-field">
                     <details className="additional-categories">
                       <summary>
-                        Additional categories
-                        {editAdditionalCategories.size > 0 ? ` (${editAdditionalCategories.size})` : ""}
+                        {editAdditionalCategories.size > 0
+                          ? t("Additional categories ({n})", { n: editAdditionalCategories.size })
+                          : t("Additional categories")}
                       </summary>
                       <div className="additional-categories-list">
                         {CATEGORIES.filter((c) => c !== CUSTOM_CATEGORY_VALUE).map((c) => (
@@ -471,7 +474,7 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
                       </div>
                       <div className="additional-categories-add">
                         <input
-                          placeholder="Add new category"
+                          placeholder={t("Add new category")}
                           value={newEditAdditionalCategoryName}
                           onChange={(e) => setNewEditAdditionalCategoryName(e.target.value)}
                         />
@@ -485,13 +488,13 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
                             setNewEditAdditionalCategoryName("");
                           }}
                         >
-                          Add
+                          {t("Add")}
                         </button>
                       </div>
                     </details>
                   </div>
                   <div className="field-full form-field">
-                    <label htmlFor="record-edit-description">Description</label>
+                    <label htmlFor="record-edit-description">{t("Description")}</label>
                     <textarea
                       id="record-edit-description"
                       rows={3}
@@ -499,7 +502,7 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
                       onChange={(e) => setEditDescription(e.target.value)}
                     />
                   </div>
-                  <GridField label="Cost" type="number" step="0.01" value={editCost} onChange={setEditCost} />
+                  <GridField label={t("Cost")} type="number" step="0.01" value={editCost} onChange={setEditCost} />
                   {/* Kept for any asset that already has a reading, so
                       editing can't hide (and keep) a stale value. */}
                   {(tracksUsage || record.odometer_reading != null) && (
@@ -510,7 +513,7 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
                       onChange={setEditOdometerReading}
                     />
                   )}
-                  <GridField label="Performed by" value={editPerformedBy} onChange={setEditPerformedBy} />
+                  <GridField label={t("Performed by")} value={editPerformedBy} onChange={setEditPerformedBy} />
                   {/* Structured oil/fluid fields, meaningful only for
                       certain categories -- mirrors the exact category sets
                       the mobile apps gate these same fields on
@@ -519,8 +522,8 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
                       category, which is what prompted this. */}
                   {editCategory === "oil_change" && (
                     <>
-                      <GridField label="Oil viscosity" placeholder="e.g. 5W-30" value={editOilViscosity} onChange={setEditOilViscosity} />
-                      <GridField label="Oil formulation" placeholder="e.g. Synthetic" value={editOilFormulation} onChange={setEditOilFormulation} />
+                      <GridField label={t("Oil viscosity")} placeholder="e.g. 5W-30" value={editOilViscosity} onChange={setEditOilViscosity} />
+                      <GridField label={t("Oil formulation")} placeholder={t("e.g. Synthetic")} value={editOilFormulation} onChange={setEditOilFormulation} />
                     </>
                   )}
                   {FILTER_PART_NUMBER.has(editCategory) && (
@@ -535,10 +538,10 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
                     <GridField label={brandLabel(editCategory)} value={editBrand} onChange={setEditBrand} />
                   )}
                   {FLUID_TYPE.has(editCategory) && (
-                    <GridField label="Fluid type" value={editFluidType} onChange={setEditFluidType} />
+                    <GridField label={t("Fluid type")} value={editFluidType} onChange={setEditFluidType} />
                   )}
                   {CAPACITY.has(editCategory) && (
-                    <GridField label="Capacity" placeholder="e.g. 5 qt" value={editCapacity} onChange={setEditCapacity} />
+                    <GridField label={t("Capacity")} placeholder={t("e.g. 5 qt")} value={editCapacity} onChange={setEditCapacity} />
                   )}
                   {editCategory === "oil_change" && (
                     <label className="check-label">
@@ -547,16 +550,16 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
                         checked={editOilMeetsDexos}
                         onChange={(e) => setEditOilMeetsDexos(e.target.checked)}
                       />
-                      Meets dexos spec
+                      {t("Meets dexos spec")}
                     </label>
                   )}
                 </div>
                 <div className="form-actions" style={{ marginTop: 12 }}>
                   <button type="submit" disabled={updateRecordMutation.isPending}>
-                    Save
+                    {t("Save")}
                   </button>
                   <button type="button" className="secondary" onClick={() => setEditingId(null)}>
-                    Cancel
+                    {t("Cancel")}
                   </button>
                 </div>
               </form>
@@ -564,28 +567,28 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
           ) : (
             <li key={record.id}>
               <div className="record-row">
-                <span className="record-date">{record.performed_at}</span>
+                <span className="record-date">{formatDate(record.performed_at)}</span>
                 <span className="record-category">{displayCategory(record.category, record.custom_category)}</span>
                 <span className="record-description">
                   {record.description || "—"}
                   {record.odometer_reading != null
-                    ? ` · ${assetType === "equipment" ? `${record.odometer_reading.toLocaleString()} hrs` : `at ${readingShown(record.odometer_reading).toLocaleString()} ${distanceLabel(units)}`}`
+                    ? ` · ${assetType === "equipment" ? `${record.odometer_reading.toLocaleString(locale())} hrs` : `at ${readingShown(record.odometer_reading).toLocaleString(locale())} ${distanceLabel(units)}`}`
                     : ""}
                 </span>
                 <span className="record-cost">{record.cost != null ? formatMoney(record.cost) : ""}</span>
                 <div className="record-actions">
                   <button type="button" onClick={() => setExpandedId(expandedId === record.id ? null : record.id)}>
-                    {expandedId === record.id ? "Hide photos" : "Photos"}
+                    {expandedId === record.id ? t("Hide photos") : t("Photos")}
                   </button>
                   <button type="button" onClick={() => startEdit(record)}>
-                    Edit
+                    {t("Edit")}
                   </button>
                   <button
                     type="button"
                     className="danger"
                     onClick={() => handleDelete(record.id, record.performed_at, record.category, record.custom_category)}
                   >
-                    Delete
+                    {t("Delete")}
                   </button>
                 </div>
               </div>
@@ -594,7 +597,7 @@ export function MaintenanceRecordsSection({ assetId, assetType, units }: { asset
           ),
         )}
       </ul>
-      {records?.length === 0 && <p>No service history yet.</p>}
+      {records?.length === 0 && <p>{t("No service history yet.")}</p>}
     </section>
   );
 }

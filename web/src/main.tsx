@@ -6,13 +6,22 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import './index.css'
-import App from './App.tsx'
-import { migrateLegacyDatabase } from './db/migrateLegacyDatabase'
-import { restoreSession } from './api/client'
+import { currentLanguage, loadLanguage } from './i18n/index.ts'
 
 const queryClient = new QueryClient()
 
 async function bootstrap() {
+  // Screen readers and the browser's own spell-check and hyphenation follow this.
+  document.documentElement.lang = currentLanguage()
+  // The language's translations first, then the app: text some modules build
+  // when they load (menus, labels) must find them. Only main.tsx's imports above
+  // load before this, and none of them show text.
+  await loadLanguage()
+  const [{ default: App }, { migrateLegacyDatabase }, { restoreSession }] = await Promise.all([
+    import('./App.tsx'),
+    import('./db/migrateLegacyDatabase'),
+    import('./api/client'),
+  ])
   // Must complete before any component can query the renamed `db` — see
   // migrateLegacyDatabase.ts for why this can't just run lazily.
   await migrateLegacyDatabase()

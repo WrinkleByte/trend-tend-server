@@ -8,6 +8,8 @@ import { ApiError } from "../../api/client";
 import { useAuthStore } from "../../auth/authStore";
 import { StatusMessage } from "../../components/StatusMessage";
 import { useSetupStatus } from "./useSetupStatus";
+import { t } from "../../i18n/index.ts";
+import { tr } from "../../i18n/rich.tsx";
 
 export function RegisterPage() {
   const { data: setupStatus } = useSetupStatus();
@@ -37,10 +39,10 @@ export function RegisterPage() {
       setError(
         passwordPolicyError(err) ??
           (err instanceof ApiError && err.status === 409
-            ? "That email is already registered."
+            ? t("That email is already registered.")
             : err instanceof ApiError && err.status === 403
-              ? "This instance isn't accepting new signups. Ask a household owner to invite you."
-              : "Something went wrong."),
+              ? t("This instance isn't accepting new signups. Ask a household owner to invite you.")
+              : t("Something went wrong.")),
       );
     } finally {
       setSubmitting(false);
@@ -54,13 +56,12 @@ export function RegisterPage() {
     return (
       <div className="auth-page">
         <div className="auth-form">
-          <h1>Registration is closed</h1>
+          <h1>{t("Registration is closed")}</h1>
           <p>
-            This instance isn&rsquo;t accepting new signups. If someone has invited you to their
-            household, open the invite link they sent you.
+            {t("This instance isn’t accepting new signups. If someone has invited you to their household, open the invite link they sent you.")}
           </p>
           <p>
-            <Link to="/login">Back to log in</Link>
+            <Link to="/login">{t("Back to log in")}</Link>
           </p>
         </div>
       </div>
@@ -70,27 +71,27 @@ export function RegisterPage() {
   return (
     <div className="auth-page">
       <form className="auth-form" onSubmit={handleSubmit}>
-        <h1>Create your household</h1>
+        <h1>{t("Create your household")}</h1>
         {error && <StatusMessage>{error}</StatusMessage>}
         <label>
-          Your name
+          {t("Your name")}
           <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} required />
         </label>
         <label>
-          Household name
+          {t("Household name")}
           <input
-            placeholder="e.g. The Smith Family"
+            placeholder={t("e.g. The Smith Family")}
             value={householdName}
             onChange={(e) => setHouseholdName(e.target.value)}
             required
           />
         </label>
         <label>
-          Email
+          {t("Email")}
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
         <label>
-          Password
+          {t("Password")}
           <input
             type="password"
             value={password}
@@ -101,10 +102,10 @@ export function RegisterPage() {
           <small className="field-hint">{PASSWORD_HINT}</small>
         </label>
         <button type="submit" disabled={submitting}>
-          {submitting ? "Creating…" : "Create account"}
+          {submitting ? t("Creating…") : t("Create account")}
         </button>
         <p>
-          Already have an account? <Link to="/login">Log in</Link>
+          {tr("Already have an account? {link}", { link: <Link to="/login">{t("Log in")}</Link> })}
         </p>
       </form>
     </div>

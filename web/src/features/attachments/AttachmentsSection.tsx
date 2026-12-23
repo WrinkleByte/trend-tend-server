@@ -25,12 +25,13 @@ import {
   viewableType,
 } from "./viewAttachment";
 import type { LibraryKind, LibrarySort } from "./viewAttachment";
+import { plural, t } from "../../i18n/index.ts";
 
 export function AttachmentsSection({
   entityType,
   entityId,
-  addButtonLabel = "Add Picture",
-  emptyLabel = "No photos attached.",
+  addButtonLabel = t("Add Picture"),
+  emptyLabel = t("No photos attached."),
   layout = "thumbnails",
 }: {
   entityType: AttachmentEntityType;
@@ -111,9 +112,12 @@ export function AttachmentsSection({
       />
       {tooBig.length > 0 && (
         <StatusMessage variant="error">
-          {tooBig.map((f) => `"${f.name}" (${fileSize(f.size)})`).join(", ")}{" "}
-          {tooBig.length === 1 ? "is" : "are"} over the 150 MB a file can be, so{" "}
-          {tooBig.length === 1 ? "it wasn't" : "they weren't"} added.
+          {plural(
+            tooBig.length,
+            "{files} is over the 150 MB a file can be, so it wasn't added.",
+            "{files} are over the 150 MB a file can be, so they weren't added.",
+            { files: tooBig.map((f) => `"${f.name}" (${fileSize(f.size)})`).join(", ") },
+          )}
         </StatusMessage>
       )}
       {largeFiles.length > 0 && (
@@ -121,48 +125,48 @@ export function AttachmentsSection({
           <p id="large-file-title">
             <strong>
               {largeFiles.length === 1
-                ? `"${largeFiles[0].name}" is ${fileSize(largeFiles[0].size)}.`
-                : `${largeFiles.length} files are over 20 MB.`}
+                ? t("\"{name}\" is {size}.", { name: largeFiles[0].name, size: fileSize(largeFiles[0].size) })
+                : t("{n} files are over 20 MB.", { n: largeFiles.length })}
             </strong>{" "}
-            Sending large files to your phones uses their storage and data. You can keep{" "}
-            {largeFiles.length === 1 ? "it" : "them"} here only and send {largeFiles.length === 1 ? "it" : "them"} to
-            phones later.
+            {largeFiles.length === 1
+              ? t("Sending large files to your phones uses their storage and data. You can keep it here only and send it to phones later.")
+              : t("Sending large files to your phones uses their storage and data. You can keep them here only and send them to phones later.")}
           </p>
           <div className="large-file-prompt-actions">
             <button type="button" onClick={() => uploadLarge(false)}>
-              Keep Off Phones
+              {t("Keep Off Phones")}
             </button>
             <button type="button" className="secondary" onClick={() => uploadLarge(true)}>
-              Send to Phones Too
+              {t("Send to Phones Too")}
             </button>
             <button type="button" className="secondary" onClick={() => setLargeFiles([])}>
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </div>
       )}
-      {uploadMutation.isPending && <p className="field-hint">Uploading…</p>}
-      {isLoading && <p>{layout === "list" ? "Loading…" : "Loading photos…"}</p>}
+      {uploadMutation.isPending && <p className="field-hint">{t("Uploading…")}</p>}
+      {isLoading && <p>{layout === "list" ? t("Loading…") : t("Loading photos…")}</p>}
       {layout === "list" ? (
         <>
           {(attachments?.length ?? 0) > 1 && (
             <div className="library-toolbar">
               <input
                 type="search"
-                placeholder="Search by name"
-                aria-label="Search files by name"
+                placeholder={t("Search by name")}
+                aria-label={t("Search files by name")}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
-              <select aria-label="Show" value={kind} onChange={(e) => setKind(e.target.value as LibraryKind)}>
-                <option value="all">All Files</option>
-                <option value="pdf">PDFs</option>
-                <option value="photo">Photos</option>
+              <select aria-label={t("Show")} value={kind} onChange={(e) => setKind(e.target.value as LibraryKind)}>
+                <option value="all">{t("All Files")}</option>
+                <option value="pdf">{t("PDFs")}</option>
+                <option value="photo">{t("Photos")}</option>
               </select>
-              <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value as LibrarySort)}>
-                <option value="newest">Newest First</option>
-                <option value="name">Name</option>
-                <option value="largest">Largest First</option>
+              <select aria-label={t("Sort by")} value={sort} onChange={(e) => setSort(e.target.value as LibrarySort)}>
+                <option value="newest">{t("Newest First")}</option>
+                <option value="name">{t("Name")}</option>
+                <option value="largest">{t("Largest First")}</option>
               </select>
             </div>
           )}
@@ -179,15 +183,18 @@ export function AttachmentsSection({
                 onSetSync={(on) => syncMutation.mutate({ id: attachment.id, on })}
                 syncing={syncMutation.isPending && syncMutation.variables?.id === attachment.id}
                 onDelete={() => {
-                  const where = attachment.sync_to_devices === false ? "" : " It's removed from your phones too.";
-                  if (window.confirm(`Remove "${attachment.original_filename}"?${where}`)) {
+                  const question =
+                    attachment.sync_to_devices === false
+                      ? t("Remove \"{file}\"?", { file: attachment.original_filename })
+                      : t("Remove \"{file}\"? It's removed from your phones too.", { file: attachment.original_filename });
+                  if (window.confirm(question)) {
                     deleteMutation.mutate(attachment.id);
                   }
                 }}
               />
             ))}
           </ul>
-          {filtering && shown.length === 0 && (attachments?.length ?? 0) > 0 && <p>No files match.</p>}
+          {filtering && shown.length === 0 && (attachments?.length ?? 0) > 0 && <p>{t("No files match.")}</p>}
         </>
       ) : (
       <div className="attachment-thumbnail-strip">
@@ -240,7 +247,7 @@ function AttachmentThumbnail({ attachment, onDelete }: { attachment: Attachment;
         type="button"
         className="attachment-thumbnail-image"
         onClick={handleView}
-        aria-label={`View ${attachment.original_filename}`}
+        aria-label={t("View {file}", { file: attachment.original_filename })}
         title={attachment.original_filename}
       >
         {isImage && objectUrl ? (
@@ -255,7 +262,7 @@ function AttachmentThumbnail({ attachment, onDelete }: { attachment: Attachment;
         type="button"
         className="attachment-thumbnail-remove"
         onClick={onDelete}
-        aria-label={`Remove ${attachment.original_filename}`}
+        aria-label={t("Remove {file}", { file: attachment.original_filename })}
       >
         ×
       </button>
@@ -329,18 +336,18 @@ function AttachmentRow({
         type="button"
         className="attachment-row-open"
         onClick={() => void openAttachment(attachment, blob)}
-        title={`Open ${attachment.original_filename}`}
+        title={t("Open {file}", { file: attachment.original_filename })}
       >
         <span className="attachment-row-preview" aria-hidden="true">
           {isImage && objectUrl ? <img src={objectUrl} alt="" /> : <span className="attachment-row-badge">{kind}</span>}
         </span>
         <span className="attachment-row-text">
-          <span className="attachment-row-name">{attachment.original_filename || "Untitled"}</span>
+          <span className="attachment-row-name">{attachment.original_filename || t("Untitled")}</span>
           <span className="attachment-row-meta">
-            {kind} · {fileSize(attachment.size_bytes)} · Added {formatDate(attachment.created_at)}
+            {t("{kind} · {size} · Added {date}", { kind, size: fileSize(attachment.size_bytes), date: formatDate(attachment.created_at) })}
           </span>
           <span className={onPhones ? "attachment-row-sync" : "attachment-row-sync server-only"}>
-            {onPhones ? "On your phones" : "This server only"}
+            {onPhones ? t("On your phones") : t("This server only")}
           </span>
         </span>
       </button>
@@ -351,19 +358,19 @@ function AttachmentRow({
         onClick={() => onSetSync(!onPhones)}
         aria-label={
           onPhones
-            ? `Keep ${attachment.original_filename} off your phones`
-            : `Send ${attachment.original_filename} to your phones`
+            ? t("Keep {file} off your phones", { file: attachment.original_filename })
+            : t("Send {file} to your phones", { file: attachment.original_filename })
         }
       >
-        {onPhones ? "Keep Off Phones" : "Send to Phones"}
+        {onPhones ? t("Keep Off Phones") : t("Send to Phones")}
       </button>
       <button
         type="button"
         className="danger attachment-row-remove"
         onClick={onDelete}
-        aria-label={`Remove ${attachment.original_filename}`}
+        aria-label={t("Remove {file}", { file: attachment.original_filename })}
       >
-        Remove
+        {t("Remove")}
       </button>
     </li>
   );

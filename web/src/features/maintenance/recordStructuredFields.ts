@@ -1,3 +1,4 @@
+import { t } from "../../i18n/index.ts";
 // SPDX-FileCopyrightText: 2026 WrinkleByte LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
@@ -61,7 +62,7 @@ export function filterLabel(category: string): string {
     case "water_filter_change":
       return "Water filter cartridge";
     default:
-      return "Filter part number";
+      return t("Filter part number");
   }
 }
 
@@ -84,7 +85,7 @@ export function brandLabel(category: string): string {
     case "fuel_filter":
       return "Fuel filter brand";
     default:
-      return "Filter brand";
+      return t("Filter brand");
   }
 }
 

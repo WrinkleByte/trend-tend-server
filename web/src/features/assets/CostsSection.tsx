@@ -9,6 +9,7 @@ import { useUnitSystem } from "../units/useUnitSystem";
 import { formatDate, formatMoney } from "../../lib/format";
 import { PERIODS, useAssetCosts, type PeriodKey } from "./useAssetCosts";
 import { fuelReadingCountsAsHours } from "../trips/fuelReading";
+import { t } from "../../i18n/index.ts";
 
 export function PeriodPicker({ value, onChange, label }: { value: PeriodKey; onChange: (k: PeriodKey) => void; label: string }) {
   return (
@@ -36,7 +37,7 @@ export function CostsSection({ asset }: { asset: Asset }) {
   const [period, setPeriod] = useState<PeriodKey>("1Y");
   const { tracksFuel, records, fuelLogs, loading, ownership } = useAssetCosts(asset);
   const units = useUnitSystem(asset);
-  if (loading) return <p>Loading…</p>;
+  if (loading) return <p>{t("Loading…")}</p>;
 
   // Vikunja #131: service + fuel per mile/km (vehicles) or per hour (equipment).
   const isEquipment = asset.asset_type === "equipment";
@@ -70,19 +71,19 @@ export function CostsSection({ asset }: { asset: Asset }) {
 
   return (
     <div className="costs-section">
-      <h2>Cost Trends</h2>
-      <PeriodPicker value={period} onChange={setPeriod} label="Time range" />
+      <h2>{t("Cost Trends")}</h2>
+      <PeriodPicker value={period} onChange={setPeriod} label={t("Time range")} />
 
-      <h3>{trend.yearly ? "Spending by Year" : "Spending by Month"}</h3>
+      <h3>{trend.yearly ? t("Spending by Year") : t("Spending by Month")}</h3>
       {spent > 0 ? (
         <>
           <div className="chart-legend" aria-hidden="true">
             <span>
-              <i className="swatch swatch-service" /> Service
+              <i className="swatch swatch-service" /> {t("Service")}
             </span>
             {tracksFuel && (
               <span>
-                <i className="swatch swatch-fuel" /> Fuel
+                <i className="swatch swatch-fuel" /> {t("Fuel")}
               </span>
             )}
           </div>
@@ -90,45 +91,45 @@ export function CostsSection({ asset }: { asset: Asset }) {
         </>
       ) : (
         <div className="chart-empty">
-          <strong>No Costs in This Period</strong>
+          <strong>{t("No Costs in This Period")}</strong>
           <p>
             {tracksFuel
-              ? "Costs on service records and fuel logs show up here by month."
-              : "Costs on service records show up here by month."}
+              ? t("Costs on service records and fuel logs show up here by month.")
+              : t("Costs on service records show up here by month.")}
           </p>
         </div>
       )}
       <dl className="cost-rows">
-        <CostRow label="Service" value={formatMoney(trend.serviceTotal)} />
-        {tracksFuel && <CostRow label="Fuel" value={formatMoney(trend.fuelTotal)} />}
-        <CostRow label="Spent in Period" value={formatMoney(spent)} strong testId="cost-period-total" />
+        <CostRow label={t("Service")} value={formatMoney(trend.serviceTotal)} />
+        {tracksFuel && <CostRow label={t("Fuel")} value={formatMoney(trend.fuelTotal)} />}
+        <CostRow label={t("Spent in Period")} value={formatMoney(spent)} strong testId="cost-period-total" />
       </dl>
 
-      <h2>Cost of Ownership</h2>
+      <h2>{t("Cost of Ownership")}</h2>
       <dl className="cost-rows">
         <CostRow
-          label="Purchase Price"
+          label={t("Purchase Price")}
           value={ownership.purchaseKnown ? formatMoney(ownership.purchase) : "Not entered"}
           note={ownership.purchaseKnown && asset.purchase_date ? formatDate(asset.purchase_date) : undefined}
         />
-        <CostRow label="Total Maintenance Cost" value={formatMoney(ownership.maintenance)} />
-        {tracksFuel && <CostRow label="Total Fuel Cost" value={formatMoney(ownership.fuel)} />}
+        <CostRow label={t("Total Maintenance Cost")} value={formatMoney(ownership.maintenance)} />
+        {tracksFuel && <CostRow label={t("Total Fuel Cost")} value={formatMoney(ownership.fuel)} />}
         {ownership.saleKnown && (
           <CostRow
-            label={`Sold For${asset.sale_date ? ` on ${formatDate(asset.sale_date)}` : ""}`}
+            label={asset.sale_date ? t("Sold For on {date}", { date: formatDate(asset.sale_date) }) : t("Sold For")}
             value={`−${formatMoney(ownership.sale)}`}
           />
         )}
         <CostRow
-          label={ownership.saleKnown ? "Net Cost of Ownership" : "Total Cost of Ownership"}
+          label={ownership.saleKnown ? t("Net Cost of Ownership") : t("Total Cost of Ownership")}
           value={formatMoney(ownership.netCost)}
           strong
           testId="total-cost-of-ownership"
         />
-        {ownership.perYear != null && <CostRow label="Per Year Owned" value={formatMoney(ownership.perYear)} />}
+        {ownership.perYear != null && <CostRow label={t("Per Year Owned")} value={formatMoney(ownership.perYear)} />}
         {running && (
           <CostRow
-            label={`Running Cost per ${isEquipment ? "Hour" : metric ? "Kilometre" : "Mile"}`}
+            label={isEquipment ? t("Running Cost per Hour") : metric ? t("Running Cost per Kilometre") : t("Running Cost per Mile")}
             value={formatMoney(metric ? perKilometre(running.perUnit) : running.perUnit)}
             testId="running-cost"
           />
@@ -136,12 +137,13 @@ export function CostsSection({ asset }: { asset: Asset }) {
       </dl>
       {running && (
         <p className="field-hint">
-          Running cost is service and fuel over the {isEquipment ? "hours" : "distance"} you&apos;ve logged; it leaves
-          out the purchase price.
+          {isEquipment
+            ? t("Running cost is service and fuel over the hours you've logged; it leaves out the purchase price.")
+            : t("Running cost is service and fuel over the distance you've logged; it leaves out the purchase price.")}
         </p>
       )}
       {!ownership.purchaseKnown && (
-        <p className="field-hint">Add a purchase price (Details tab) to include what it cost to buy.</p>
+        <p className="field-hint">{t("Add a purchase price (Details tab) to include what it cost to buy.")}</p>
       )}
     </div>
   );
@@ -195,7 +197,7 @@ function CostBars({ trend }: { trend: CostTrend }) {
       className="cost-chart"
       viewBox={`0 0 ${W} ${H}`}
       role="img"
-      aria-label={`Spending ${trend.yearly ? "by year" : "by month"}. ${summary}`}
+      aria-label={`${trend.yearly ? t("Spending by year.") : t("Spending by month.")} ${summary}`}
       data-testid="cost-trend-chart"
     >
       <line x1={0} x2={W} y1={top + plotH} y2={top + plotH} className="chart-axis" />
@@ -205,7 +207,7 @@ function CostBars({ trend }: { trend: CostTrend }) {
         const fH = (p.fuel / max) * plotH;
         return (
           <g key={p.start}>
-            <title>{`${p.label}: service ${formatMoney(p.service)}, fuel ${formatMoney(p.fuel)}`}</title>
+            <title>{t("{period}: service {service}, fuel {fuel}", { period: p.label, service: formatMoney(p.service), fuel: formatMoney(p.fuel) })}</title>
             {p.service > 0 && <rect x={x} y={top + plotH - sH} width={barW} height={sH} className="bar-service" rx={2} />}
             {p.fuel > 0 && <rect x={x} y={top + plotH - sH - fH} width={barW} height={fH} className="bar-fuel" rx={2} />}
           </g>

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useRef } from "react";
+import { t } from "../../i18n/index.ts";
 
 /** Lets the user pick photos before the parent entity (a maintenance
  * record, fuel log, trip) exists yet -- held in the parent form's own
@@ -23,7 +24,7 @@ export function PendingAttachmentPicker({
   return (
     <div className="pending-attachment-picker">
       <button type="button" className="add-picture-button" onClick={() => inputRef.current?.click()}>
-        Add Picture{files.length > 0 ? ` (${files.length})` : ""}
+        {files.length > 0 ? t("Add Picture ({n})", { n: files.length }) : t("Add Picture")}
       </button>
       <input
         ref={inputRef}
@@ -45,7 +46,7 @@ export function PendingAttachmentPicker({
               <button
                 type="button"
                 onClick={() => onFilesChange(files.filter((_, i) => i !== index))}
-                aria-label={`Remove ${file.name}`}
+                aria-label={t("Remove {file}", { file: file.name })}
               >
                 ×
               </button>

@@ -3,9 +3,10 @@
 
 import type { FeatureModule } from "../../app/featureTypes";
 import { HelpPage } from "./HelpPage";
+import { t } from "../../i18n/index.ts";
 
 export const helpFeature: FeatureModule = {
   id: "help",
-  nav: { to: "/help", label: "Help & About", icon: "help", placement: "account" },
+  nav: { to: "/help", label: t("Help & About"), icon: "help", placement: "account" },
   routes: [{ path: "/help", element: <HelpPage /> }],
 };

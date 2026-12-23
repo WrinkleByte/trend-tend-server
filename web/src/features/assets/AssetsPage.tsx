@@ -7,7 +7,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { createAsset, listAssets } from "../../api/assets";
 import type { Asset, AssetType } from "../../api/types";
 import { useHouseholdMembers } from "../household/useHouseholdMembers";
-import { ASSET_TYPES } from "./assetTypes";
+import { ASSET_TYPES, statusLabel } from "./assetTypes";
+import { t } from "../../i18n/index.ts";
 
 // Remembered per browser so the choice survives a reload — it's a view
 // preference, not shared state, so it deliberately doesn't go to the server.
@@ -31,11 +32,11 @@ function readMineOnly(): boolean {
 // households have far more vehicles than anything else, so that's the
 // more useful landing view.
 const CATEGORY_TABS: { key: string; label: string }[] = [
-  { key: "vehicle", label: "Vehicles" },
-  { key: "equipment", label: "Equipment" },
-  { key: "property", label: "Property" },
-  { key: "valuable", label: "Valuables" },
-  { key: "all", label: "All" },
+  { key: "vehicle", label: t("Vehicles") },
+  { key: "equipment", label: t("Equipment") },
+  { key: "property", label: t("Property") },
+  { key: "valuable", label: t("Valuables") },
+  { key: "all", label: t("All") },
 ];
 const DEFAULT_CATEGORY = "vehicle";
 
@@ -94,9 +95,9 @@ export function AssetsPage() {
 
   return (
     <div>
-      <h1>Assets</h1>
+      <h1>{t("Assets")}</h1>
 
-      <div className="asset-category-tabs" role="tablist" aria-label="Filter by asset type">
+      <div className="asset-category-tabs" role="tablist" aria-label={t("Filter by asset type")}>
         {CATEGORY_TABS.map((tab) => (
           <button
             key={tab.key}
@@ -127,14 +128,14 @@ export function AssetsPage() {
               }
             }}
           />
-          Only show my stuff
+          {t("Only show my stuff")}
         </label>
       )}
       {/* Outside the label, not inside it: .check-label lays its children out
           in a row, which would strand this sentence beside the checkbox. */}
       {(members?.length ?? 0) > 1 && (
         <p className="field-hint">
-          Hides assets owned by other members. Unassigned assets always show.
+          {t("Hides assets owned by other members. Unassigned assets always show.")}
         </p>
       )}
 
@@ -147,7 +148,7 @@ export function AssetsPage() {
           ))}
         </select>
         <input
-          placeholder="Name (e.g. Family Minivan)"
+          placeholder={t("Name (e.g. Family Minivan)")}
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
@@ -155,9 +156,9 @@ export function AssetsPage() {
           <select
             value={ownerUserId}
             onChange={(e) => setOwnerUserId(e.target.value)}
-            aria-label="Owner"
+            aria-label={t("Owner")}
           >
-            <option value="">Unassigned</option>
+            <option value="">{t("Unassigned")}</option>
             {pickerMembers.map((m) => (
               <option key={m.user_id} value={m.user_id}>
                 {pickerLabel(m)}
@@ -166,11 +167,11 @@ export function AssetsPage() {
           </select>
         )}
         <button type="submit" disabled={createMutation.isPending}>
-          Add asset
+          {t("Add asset")}
         </button>
       </form>
 
-      {isLoading && <p>Loading…</p>}
+      {isLoading && <p>{t("Loading…")}</p>}
 
       {/* Active/Retired split mirrors the mobile apps' AssetListScreen.kt/
           AssetListView.swift grouping (Vikunja #106) -- a retired asset used
@@ -193,14 +194,14 @@ export function AssetsPage() {
 
       {retiredAssets.length > 0 && (
         <>
-          <h2 className="asset-list-section-heading">Retired</h2>
+          <h2 className="asset-list-section-heading">{t("Retired")}</h2>
           <ul className="asset-list asset-list-retired">
             {retiredAssets.map((asset) => (
               <li key={asset.id}>
                 <Link to={`/assets/${asset.id}`}>
                   <strong>{asset.name}</strong>
                   <span className="asset-type">{ASSET_TYPES.find((t) => t.value === asset.asset_type)?.label}</span>
-                  <span className={`status-pill status-${asset.status}`}>{asset.status}</span>
+                  <span className={`status-pill status-${asset.status}`}>{statusLabel(asset.status)}</span>
                 </Link>
               </li>
             ))}
@@ -211,8 +212,8 @@ export function AssetsPage() {
       {!isLoading && categoryAssets.length === 0 && (
         <p>
           {activeCategory === "all"
-            ? "No assets yet — add your first one above."
-            : "No assets in this category yet — add one above, or check another tab."}
+            ? t("No assets yet — add your first one above.")
+            : t("No assets in this category yet — add one above, or check another tab.")}
         </p>
       )}
     </div>

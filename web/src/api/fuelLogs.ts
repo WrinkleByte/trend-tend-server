@@ -3,6 +3,7 @@
 
 import { apiFetch } from "./client";
 import type { CreateFuelLogRequest, FuelLog } from "./types";
+import { t } from "../i18n/index.ts";
 
 export function listFuelLogs(assetId?: string): Promise<FuelLog[]> {
   const query = assetId ? `?asset_id=${encodeURIComponent(assetId)}` : "";
@@ -42,6 +43,6 @@ export async function createFuelLogsBulk(logs: CreateFuelLogRequest[]): Promise<
     "/fuel-logs/bulk",
     { method: "POST", body: JSON.stringify({ items: logs }) },
   );
-  const errorDetails = results.filter((r) => r.status === "error").map((r) => r.error ?? "Unknown error");
+  const errorDetails = results.filter((r) => r.status === "error").map((r) => r.error ?? t("Unknown error"));
   return { imported: results.length - errorDetails.length, errors: errorDetails.length, errorDetails };
 }

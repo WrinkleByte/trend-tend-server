@@ -4,6 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getInstanceSettings, updateInstanceSettings } from "../../api/instanceSettings";
 import { StatusMessage } from "../../components/StatusMessage";
+import { t } from "../../i18n/index.ts";
 
 /**
  * Instance-admin control over whether strangers can create their own account.
@@ -39,11 +40,10 @@ export function RegistrationSection() {
 
   return (
     <section className="panel">
-      <span className="panel-eyebrow">Instance admin</span>
-      <h2>Registration</h2>
+      <span className="panel-eyebrow">{t("Instance admin")}</span>
+      <h2>{t("Registration")}</h2>
       <p>
-        Controls whether anyone who can reach this instance may create their own account and
-        household from the login page.
+        {t("Controls whether anyone who can reach this instance may create their own account and household from the login page.")}
       </p>
       <label className="check-label">
         <input
@@ -52,14 +52,12 @@ export function RegistrationSection() {
           disabled={saveMutation.isPending}
           onChange={(e) => saveMutation.mutate(e.target.checked)}
         />
-        Allow self-service registration
+        {t("Allow self-service registration")}
       </label>
       <p className="field-hint">
-        Turning this off hides the &ldquo;Register&rdquo; link and rejects new signups. Household
-        owners can still invite people, and anyone holding a valid invite link can still create
-        their account &mdash; closing registration never blocks an invited user.
+        {t("Turning this off hides the “Register” link and rejects new signups. Household owners can still invite people, and anyone holding a valid invite link can still create their account — closing registration never blocks an invited user.")}
       </p>
-      {saveMutation.isError && <StatusMessage>Couldn&rsquo;t save that — try again.</StatusMessage>}
+      {saveMutation.isError && <StatusMessage>{t("Couldn’t save that — try again.")}</StatusMessage>}
     </section>
   );
 }

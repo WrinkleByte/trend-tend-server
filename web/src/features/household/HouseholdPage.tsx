@@ -24,10 +24,23 @@ import { formatDateTime } from "../../lib/format";
 import { deviceRowState, deviceRows, invalidateTokenLists, tokenActions } from "../settings/tokenActions";
 import { PairingCodeReveal } from "../settings/PairingCodeReveal";
 import { useHouseholdMembers } from "./useHouseholdMembers";
+import { t } from "../../i18n/index.ts";
+import { tr } from "../../i18n/rich.tsx";
 
 /** Who you are in this household, and changing your own name (Vikunja
  * #164): with several people syncing, it isn't always obvious which member
  * this sign-in is. */
+function roleLabel(role: string): string {
+  return role === "owner" ? t("Owner") : t("Member");
+}
+
+const INVITE_STATUS: Record<string, string> = {
+  pending: t("Pending"),
+  accepted: t("Accepted"),
+  revoked: t("Revoked"),
+  expired: t("Expired"),
+};
+
 function YouInThisHousehold({ me, role }: { me: HouseholdMember; role: HouseholdRole }) {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
@@ -40,14 +53,14 @@ function YouInThisHousehold({ me, role }: { me: HouseholdMember; role: Household
     },
   });
   return (
-    <section className="you-in-household" aria-label="You">
-      <h2>You</h2>
+    <section className="you-in-household" aria-label={t("You")}>
+      <h2>{t("You")}</h2>
       {!editing ? (
         <p className="you-line">
           <span className="you-identity">
-            Signed in as <strong>{me.display_name}</strong>
+            {tr("Signed in as {name}", { name: <strong>{me.display_name}</strong> })}
             {me.email ? ` \u00b7 ${me.email}` : ""}
-            {` \u00b7 ${role}`}
+            {` \u00b7 ${roleLabel(role)}`}
           </span>
           <span className="row-actions">
             <button
@@ -57,7 +70,7 @@ function YouInThisHousehold({ me, role }: { me: HouseholdMember; role: Household
                 setEditing(true);
               }}
             >
-              Change name
+              {t("Change name")}
             </button>
           </span>
         </p>
@@ -70,21 +83,21 @@ function YouInThisHousehold({ me, role }: { me: HouseholdMember; role: Household
           }}
         >
           <input
-            aria-label="Your name"
+            aria-label={t("Your name")}
             value={name}
             maxLength={200}
             onChange={(e) => setName(e.target.value)}
             required
           />
           <button type="submit" disabled={mutation.isPending || !name.trim()}>
-            Save
+            {t("Save")}
           </button>
           <button type="button" onClick={() => setEditing(false)}>
-            Cancel
+            {t("Cancel")}
           </button>
         </form>
       )}
-      <p className="field-hint">Everyone in the household sees this name.</p>
+      <p className="field-hint">{t("Everyone in the household sees this name.")}</p>
       {mutation.isError && <StatusMessage>{(mutation.error as Error).message}</StatusMessage>}
     </section>
   );
@@ -111,7 +124,7 @@ function MemberDevices({
 
   const createMutation = useMutation({
     mutationFn: () =>
-      createMemberApiToken(member.user_id, deviceName.trim() || `${member.display_name}\u2019s phone`),
+      createMemberApiToken(member.user_id, deviceName.trim() || t("{name}’s phone", { name: member.display_name })),
     onSuccess: (token) => {
       setJustCreated(token.token);
       setDeviceName("");
@@ -156,8 +169,8 @@ function MemberDevices({
         />
       )}
       {assignMutation.isError && <StatusMessage>{(assignMutation.error as Error).message}</StatusMessage>}
-      {revokeMutation.isError && <StatusMessage>Could not revoke that code: {(revokeMutation.error as Error).message}</StatusMessage>}
-      {deleteMutation.isError && <StatusMessage>Could not delete that code: {(deleteMutation.error as Error).message}</StatusMessage>}
+      {revokeMutation.isError && <StatusMessage>{t("Could not revoke that code: {error}", { error: (revokeMutation.error as Error).message })}</StatusMessage>}
+      {deleteMutation.isError && <StatusMessage>{t("Could not delete that code: {error}", { error: (deleteMutation.error as Error).message })}</StatusMessage>}
       <form
         className="inline-form"
         onSubmit={(event: FormEvent) => {
@@ -166,12 +179,12 @@ function MemberDevices({
         }}
       >
         <input
-          placeholder={`Device name, e.g. ${member.display_name}\u2019s iPhone`}
+          placeholder={t("Device name, e.g. {name}’s iPhone", { name: member.display_name })}
           value={deviceName}
           onChange={(e) => setDeviceName(e.target.value)}
         />
         <button type="submit" disabled={createMutation.isPending}>
-          Pair a device
+          {t("Pair a device")}
         </button>
       </form>
       {rows.length > 0 && (
@@ -181,11 +194,11 @@ function MemberDevices({
         <table className="device-table">
           <thead>
             <tr>
-              <th scope="col">Device</th>
-              <th scope="col">Last synced</th>
-              {assignable.length > 0 && <th scope="col">Move to</th>}
+              <th scope="col">{t("Device")}</th>
+              <th scope="col">{t("Last synced")}</th>
+              {assignable.length > 0 && <th scope="col">{t("Move to")}</th>}
               <th scope="col" className="device-actions">
-                <span className="visually-hidden">Revoke</span>
+                <span className="visually-hidden">{t("Revoke")}</span>
               </th>
             </tr>
           </thead>
@@ -198,22 +211,22 @@ function MemberDevices({
               <td className="device-name">{token.name}</td>
               <td title={token.revoked_at ?? token.last_used_at ?? undefined}>
                 {state === "revoked" ? (
-                  <span className="device-revoked">Revoked</span>
+                  <span className="device-revoked">{t("Revoked")}</span>
                 ) : token.last_used_at ? (
                   formatDateTime(token.last_used_at)
                 ) : (
-                  <span className="device-unused">Not used yet</span>
+                  <span className="device-unused">{t("Not used yet")}</span>
                 )}
               </td>
               {assignable.length > 0 && (
                 <td>
                 <span className="token-assign">
                   <select
-                    aria-label={`Move ${token.name} to`}
+                    aria-label={t("Move {name} to", { name: token.name })}
                     value={assignTarget[token.id] ?? ""}
                     onChange={(e) => setAssignTarget({ ...assignTarget, [token.id]: e.target.value })}
                   >
-                    <option value="">Assign to&hellip;</option>
+                    <option value="">{t("Assign to…")}</option>
                     {assignable.map((m) => (
                       <option key={m.user_id} value={m.user_id}>
                         {pickerLabel(m)}
@@ -225,7 +238,7 @@ function MemberDevices({
                     disabled={!assignTarget[token.id] || assignMutation.isPending}
                     onClick={() => assignMutation.mutate({ tokenId: token.id, userId: assignTarget[token.id] })}
                   >
-                    Assign
+                    {t("Assign")}
                   </button>
                 </span>
                 </td>
@@ -238,7 +251,7 @@ function MemberDevices({
                     disabled={revokeMutation.isPending}
                     onClick={() => revokeMutation.mutate(token.id)}
                   >
-                    Revoke
+                    {t("Revoke")}
                   </button>
                 )}
                 {actions.canDelete && (
@@ -248,7 +261,7 @@ function MemberDevices({
                     disabled={deleteMutation.isPending}
                     onClick={() => deleteMutation.mutate(token.id)}
                   >
-                    Delete
+                    {t("Delete")}
                   </button>
                 )}
               </td>
@@ -339,7 +352,7 @@ export function HouseholdPage() {
     // looked like (Vikunja #87). Fall back to showing the link so it can be
     // copied by hand instead of silently failing.
     try {
-      if (!navigator.clipboard) throw new Error("Clipboard API unavailable (not a secure context)");
+      if (!navigator.clipboard) throw new Error(t("Copying needs a secure (HTTPS) connection."));
       await navigator.clipboard.writeText(url);
       setManualCopyInvite(null);
       setCopiedId(invite.id);
@@ -352,7 +365,7 @@ export function HouseholdPage() {
 
   return (
     <div className="household-page">
-      <h1>Household{household ? `: ${household.name}` : ""}</h1>
+      <h1>{household ? t("Household: {name}", { name: household.name }) : t("Household")}</h1>
 
       <section className="panel household-panel">
       {household && members?.find((m) => m.user_id === household.my_user_id) && (
@@ -363,21 +376,21 @@ export function HouseholdPage() {
         />
       )}
 
-      <h2>Members</h2>
-      {membersLoading && <p>Loading…</p>}
+      <h2>{t("Members")}</h2>
+      {membersLoading && <p>{t("Loading…")}</p>}
       <ul className="household-member-list">
         {members?.map((member) => (
           <li key={member.user_id}>
             <span className="member-name">{member.display_name}</span>
-            <span className="member-email">{member.email || (member.has_login ? "" : "App only")}</span>
-            <span className="member-role">{member.role}</span>
+            <span className="member-email">{member.email || (member.has_login ? "" : t("App only"))}</span>
+            <span className="member-role">{roleLabel(member.role)}</span>
             {isOwner && (
               <span className="row-actions">
                 <button
                   type="button"
                   onClick={() => setOpenDevicesFor(openDevicesFor === member.user_id ? null : member.user_id)}
                 >
-                  {openDevicesFor === member.user_id ? "Hide devices" : "Devices"}
+                  {openDevicesFor === member.user_id ? t("Hide devices") : t("Devices")}
                 </button>
                 <button
                   type="button"
@@ -385,7 +398,7 @@ export function HouseholdPage() {
                   disabled={member.role === "owner"}
                   title={
                     member.role === "owner"
-                      ? "The owner cannot be removed from the household"
+                      ? t("The owner cannot be removed from the household")
                       : undefined
                   }
                   onClick={() => {
@@ -396,17 +409,17 @@ export function HouseholdPage() {
                     // taking a real person out of their household, and that is what happened
                     // on the staging rehearsal while this page was being reviewed
                     // (Vikunja #196).
-                    const householdName = household?.name ?? "this household";
+                    const householdName = household?.name ?? t("this household");
                     if (
                       window.confirm(
-                        `Remove ${member.display_name} from ${householdName}? They lose access to this household, and you would have to add them again to bring them back. This cannot be undone.`
+                        t("Remove {name} from {householdName}? They lose access to this household, and you would have to add them again to bring them back. This cannot be undone.", { name: member.display_name, householdName: householdName })
                       )
                     ) {
                       removeMutation.mutate(member.user_id);
                     }
                   }}
                 >
-                  Remove
+                  {t("Remove")}
                 </button>
               </span>
             )}
@@ -425,11 +438,9 @@ export function HouseholdPage() {
       {isOwner && (
         <section className="panel household-panel household-panel-actions">
           <>
-          <h2>Add a family member</h2>
+          <h2>{t("Add a family member")}</h2>
           <p>
-            For someone who will use the app but doesn&rsquo;t need a web account. You pair their phone for them, and
-            it syncs as them. Add their email if they might want to sign in on the web later (they can use
-            &ldquo;Forgot password&rdquo;).
+            {t("For someone who will use the app but doesn’t need a web account. You pair their phone for them, and it syncs as them. Add their email if they might want to sign in on the web later (they can use “Forgot password”).")}
           </p>
           <form
             className="inline-form"
@@ -439,76 +450,75 @@ export function HouseholdPage() {
             }}
           >
             <input
-              placeholder="Name"
+              placeholder={t("Name")}
               value={newMemberName}
               onChange={(e) => setNewMemberName(e.target.value)}
               required
             />
             <input
               type="email"
-              placeholder="Email (optional)"
+              placeholder={t("Email (optional)")}
               value={newMemberEmail}
               onChange={(e) => setNewMemberEmail(e.target.value)}
               autoComplete="off"
             />
             <span className="row-actions">
               <button type="submit" disabled={addMemberMutation.isPending}>
-                Add member
+                {t("Add member")}
               </button>
             </span>
           </form>
           {addMemberMutation.isError && <StatusMessage>{(addMemberMutation.error as Error).message}</StatusMessage>}
 
-          <h2>Invite someone</h2>
-          <p>For someone who wants their own web sign-in.</p>
+          <h2>{t("Invite someone")}</h2>
+          <p>{t("For someone who wants their own web sign-in.")}</p>
           <form className="inline-form invite-form" onSubmit={handleInvite}>
             <input
               type="email"
-              placeholder="Email address"
+              placeholder={t("Email address")}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="off"
               required
             />
             <select value={role} onChange={(e) => setRole(e.target.value as HouseholdRole)}>
-              <option value="member">Member</option>
-              <option value="owner">Owner</option>
+              <option value="member">{t("Member")}</option>
+              <option value="owner">{t("Owner")}</option>
             </select>
             <span className="row-actions">
               <button type="submit" disabled={inviteMutation.isPending}>
-                {inviteMutation.isPending ? "Sending…" : "Send invite"}
+                {inviteMutation.isPending ? t("Sending…") : t("Send invite")}
               </button>
             </span>
           </form>
           {lastInvite && (
             <StatusMessage>
               {lastInvite.emailSent
-                ? `Invite emailed to ${lastInvite.email}.`
-                : `Invite created for ${lastInvite.email}, but no email was sent — this instance has no working
-                   email relay configured. Copy the link below and send it to them yourself.`}
+                ? t("Invite emailed to {email}.", { email: lastInvite.email })
+                : t("Invite created for {email}, but no email was sent — this instance has no working email relay configured. Copy the link below and send it to them yourself.", { email: lastInvite.email })}
             </StatusMessage>
           )}
 
-          <h2>Pending &amp; past invites</h2>
+          <h2>{t("Pending & past invites")}</h2>
           <ul className="invite-list">
             {invites?.map((invite) => (
               <li key={invite.id}>
                 <span className="invite-email">{invite.invited_email}</span>
-                <span className="member-role">{invite.role}</span>
-                <span className={`invite-status invite-status-${invite.status}`}>{invite.status}</span>
+                <span className="member-role">{roleLabel(invite.role)}</span>
+                <span className={`invite-status invite-status-${invite.status}`}>{INVITE_STATUS[invite.status]}</span>
                 {invite.status === "pending" && (
                   <span className="row-actions">
                     <button type="button" onClick={() => handleCopy(invite)}>
-                      {copiedId === invite.id ? "Copied!" : "Copy invite link"}
+                      {copiedId === invite.id ? t("Copied!") : t("Copy invite link")}
                     </button>
                     <button type="button" className="danger" onClick={() => revokeMutation.mutate(invite.id)}>
-                      Revoke
+                      {t("Revoke")}
                     </button>
                   </span>
                 )}
                 {manualCopyInvite?.id === invite.id && (
                   <div className="invite-copy-fallback">
-                    <StatusMessage>Couldn&rsquo;t copy automatically — select and copy the link below.</StatusMessage>
+                    <StatusMessage>{t("Couldn’t copy automatically — select and copy the link below.")}</StatusMessage>
                     <input
                       type="text"
                       readOnly
@@ -521,7 +531,7 @@ export function HouseholdPage() {
               </li>
             ))}
           </ul>
-          {invites?.length === 0 && <p>No invites yet.</p>}
+          {invites?.length === 0 && <p>{t("No invites yet.")}</p>}
           </>
         </section>
       )}

@@ -5,6 +5,7 @@ import { NavLink, Navigate, useParams } from "react-router-dom";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { DEFAULT_SETTINGS_SECTION, SETTINGS_GROUPS } from "./sections";
 import { useIsInstanceAdmin } from "./useIsInstanceAdmin";
+import { t } from "../../i18n/index.ts";
 
 /** Settings shell: a grouped sidebar where every section has its own
  * address (/settings/<section>), so sections can be linked and the back
@@ -21,9 +22,9 @@ export function SettingsPage() {
 
   return (
     <div>
-      <PageHeader title="Settings" />
+      <PageHeader title={t("Settings")} />
       <div className="settings-layout">
-        <nav className="settings-sidebar" aria-label="Settings sections">
+        <nav className="settings-sidebar" aria-label={t("Settings sections")}>
           {groups.map((group) => (
             <div key={group.label} className="settings-group">
               <span className="settings-group-label">{group.label}</span>

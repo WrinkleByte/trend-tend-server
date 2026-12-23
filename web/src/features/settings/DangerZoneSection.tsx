@@ -7,6 +7,8 @@ import { useNavigate } from "react-router-dom";
 import { deleteHousehold, getCurrentHousehold, wipeHouseholdData } from "../../api/households";
 import { logout } from "../../api/client";
 import { StatusMessage } from "../../components/StatusMessage";
+import { t } from "../../i18n/index.ts";
+import { tr } from "../../i18n/rich.tsx";
 
 /** Owner-only "wipe all data" / "delete household" -- moved here from
  * HouseholdPage.tsx (Vikunja #105) so these two irreversible, easy-to-fat-
@@ -63,37 +65,40 @@ export function DangerZoneSection() {
   });
 
   if (!isOwner || !household) {
-    return <p>Only the household owner can wipe data or delete the household.</p>;
+    return <p>{t("Only the household owner can wipe data or delete the household.")}</p>;
   }
 
   return (
     <section className="panel panel-danger">
-      <h2>Danger zone</h2>
+      <h2>{t("Danger zone")}</h2>
       <p style={{ opacity: 0.75 }}>
-        These actions affect <strong>{household.name}</strong> on the server — every device and member synced to
-        it, not just this browser.
+        {tr("These actions affect {household} on the server — every device and member synced to it, not just this browser.", {
+          household: <strong>{household.name}</strong>,
+        })}
       </p>
 
-      <h3>Wipe all data</h3>
+      <h3>{t("Wipe all data")}</h3>
       {wiped && !confirmingWipe && (
         <p className="notice notice-success">
-          All data has been wiped. {household.name} still exists — assets, logs, and records just start empty
-          again.
+          {t("All data has been wiped. {household} still exists — assets, logs, and records just start empty again.", {
+            household: household.name,
+          })}
         </p>
       )}
       {!confirmingWipe ? (
         <button type="button" className="danger" onClick={() => setConfirmingWipe(true)}>
-          Wipe all data
+          {t("Wipe all data")}
         </button>
       ) : (
         <div className="notice notice-error">
           <p>
-            This permanently deletes every asset, service record, schedule, fuel log, trip log, and photo in{" "}
-            <strong>{household.name}</strong>. The household itself, its members, and their logins are
-            <strong> not</strong> affected — this is for starting over, not leaving. This cannot be undone.
+            {tr("This permanently deletes every asset, service record, schedule, fuel log, trip log, and photo in {household}. The household itself, its members, and their logins are {not} affected — this is for starting over, not leaving. This cannot be undone.", {
+              household: <strong>{household.name}</strong>,
+              not: <strong>{t("not")}</strong>,
+            })}
           </p>
           <label style={{ marginTop: "12px" }}>
-            Type <strong>{household.name}</strong> to confirm
+            {tr("Type {name} to confirm", { name: <strong>{household.name}</strong> })}
             <input value={confirmWipeText} onChange={(e) => setConfirmWipeText(e.target.value)} />
           </label>
           <label className="check-label" style={{ marginTop: "12px" }}>
@@ -102,9 +107,9 @@ export function DangerZoneSection() {
               checked={wipeAcknowledged}
               onChange={(e) => setWipeAcknowledged(e.target.checked)}
             />
-            I understand every asset and record will be permanently deleted and this cannot be undone
+            {t("I understand every asset and record will be permanently deleted and this cannot be undone")}
           </label>
-          {wipeHouseholdMutation.isError && <StatusMessage>Something went wrong — no data was wiped.</StatusMessage>}
+          {wipeHouseholdMutation.isError && <StatusMessage>{t("Something went wrong — no data was wiped.")}</StatusMessage>}
           <div className="form-actions" style={{ marginTop: "12px" }}>
             <button
               type="button"
@@ -112,7 +117,7 @@ export function DangerZoneSection() {
               disabled={confirmWipeText !== household.name || !wipeAcknowledged || wipeHouseholdMutation.isPending}
               onClick={() => wipeHouseholdMutation.mutate()}
             >
-              {wipeHouseholdMutation.isPending ? "Wiping…" : "Permanently wipe all data"}
+              {wipeHouseholdMutation.isPending ? t("Wiping…") : t("Permanently wipe all data")}
             </button>
             <button
               type="button"
@@ -123,30 +128,30 @@ export function DangerZoneSection() {
                 setWipeAcknowledged(false);
               }}
             >
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </div>
       )}
 
-      <h3 style={{ marginTop: "24px" }}>Delete household</h3>
+      <h3 style={{ marginTop: "24px" }}>{t("Delete household")}</h3>
       {!confirmingDelete ? (
         <button type="button" className="danger" onClick={() => setConfirmingDelete(true)}>
-          Delete household
+          {t("Delete household")}
         </button>
       ) : (
         <div className="notice notice-error">
           <p>
-            This permanently deletes <strong>{household.name}</strong> — every asset, service record, fuel and
-            trip log, schedule, and member. Every other member (including any co-owners) loses access immediately.
-            This cannot be undone.
+            {tr("This permanently deletes {household} — every asset, service record, fuel and trip log, schedule, and member. Every other member (including any co-owners) loses access immediately. This cannot be undone.", {
+              household: <strong>{household.name}</strong>,
+            })}
           </p>
           <label style={{ marginTop: "12px" }}>
-            Type <strong>{household.name}</strong> to confirm
+            {tr("Type {name} to confirm", { name: <strong>{household.name}</strong> })}
             <input value={confirmDeleteText} onChange={(e) => setConfirmDeleteText(e.target.value)} />
           </label>
           {deleteHouseholdMutation.isError && (
-            <StatusMessage>Something went wrong — the household was not deleted.</StatusMessage>
+            <StatusMessage>{t("Something went wrong — the household was not deleted.")}</StatusMessage>
           )}
           <div className="form-actions" style={{ marginTop: "12px" }}>
             <button
@@ -155,7 +160,7 @@ export function DangerZoneSection() {
               disabled={confirmDeleteText !== household.name || deleteHouseholdMutation.isPending}
               onClick={() => deleteHouseholdMutation.mutate()}
             >
-              {deleteHouseholdMutation.isPending ? "Deleting…" : "Permanently delete household"}
+              {deleteHouseholdMutation.isPending ? t("Deleting…") : t("Permanently delete household")}
             </button>
             <button
               type="button"
@@ -165,7 +170,7 @@ export function DangerZoneSection() {
                 setConfirmDeleteText("");
               }}
             >
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </div>

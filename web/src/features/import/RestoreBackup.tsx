@@ -5,6 +5,8 @@ import { useRef, useState } from 'react';
 import { ApiError } from '../../api/client';
 import { restoreBackup, type RestoreConflict, type RestoreSummary } from '../../api/restore';
 import { StatusMessage } from "../../components/StatusMessage";
+import { t } from "../../i18n/index.ts";
+import { tr } from "../../i18n/rich.tsx";
 
 interface RestoreState {
   status: 'idle' | 'restoring' | 'conflict' | 'success' | 'error';
@@ -48,7 +50,7 @@ export function RestoreBackup({ onRestored }: RestoreBackupProps) {
       }
       setState({
         status: 'error',
-        errorMessage: error instanceof ApiError ? error.message : 'Restore failed. Check console for details.',
+        errorMessage: error instanceof ApiError ? error.message : t("Restore failed. Check console for details."),
       });
       console.error('Restore failed:', error);
     }
@@ -74,16 +76,14 @@ export function RestoreBackup({ onRestored }: RestoreBackupProps) {
 
   return (
     <section className="panel">
-      <h3>Restore from backup</h3>
+      <h3>{t("Restore from backup")}</h3>
       <p>
-        Seed this household from a JSON backup zip (produced by the Export page, mobile or web). Every restored
-        record gets a brand-new id — this <strong>adds</strong> data, it does not merge or overwrite by matching
-        against the backup's original records.
+        {tr("Seed this household from a JSON backup zip (produced by the Export page, mobile or web). Every restored record gets a brand-new id — this {adds} data, it does not merge or overwrite by matching against the backup's original records.", {
+          adds: <strong>{t("adds")}</strong>,
+        })}
       </p>
       <p className="notice notice-warning" style={{ marginTop: '12px' }}>
-        This is for seeding a household that has no data yet — recovering a device that's still connected to a
-        household with existing data should use that connection's normal sync instead, not this. Restoring into a
-        household that already has data risks visible duplicates (see the override warning below).
+        {t("This is for seeding a household that has no data yet — recovering a device that's still connected to a household with existing data should use that connection's normal sync instead, not this. Restoring into a household that already has data risks visible duplicates (see the override warning below).")}
       </p>
 
       <div style={{ marginTop: '16px' }}>
@@ -96,28 +96,29 @@ export function RestoreBackup({ onRestored }: RestoreBackupProps) {
         />
       </div>
 
-      {state.status === 'restoring' && <p style={{ marginTop: '12px' }}>Restoring…</p>}
+      {state.status === 'restoring' && <p style={{ marginTop: '12px' }}>{t("Restoring…")}</p>}
 
       {state.status === 'conflict' && state.conflict && (
         <div className="notice notice-error">
-          <h4>This household already has data</h4>
+          <h4>{t("This household already has data")}</h4>
           <p>
-            {state.conflict.existing_assets} assets, {state.conflict.existing_fuel_logs} fuel logs,{' '}
-            {state.conflict.existing_maintenance_records} maintenance records,{' '}
-            {state.conflict.existing_maintenance_schedules} maintenance schedules already exist here.
+            {t("{assets} assets, {fuelLogs} fuel logs, {records} maintenance records, {schedules} maintenance schedules already exist here.", {
+              assets: state.conflict.existing_assets,
+              fuelLogs: state.conflict.existing_fuel_logs,
+              records: state.conflict.existing_maintenance_records,
+              schedules: state.conflict.existing_maintenance_schedules,
+            })}
           </p>
           <p>
-            <strong>Restoring anyway will not merge or replace this data — it adds the backup's records
-            alongside what's already here.</strong> If the backup and the existing data overlap (e.g. this is the
-            same household restored from an old snapshot), you will end up with duplicates of everything that
-            overlaps. Only continue if you specifically intend that.
+            <strong>{t("Restoring anyway will not merge or replace this data — it adds the backup's records alongside what's already here.")}</strong>{" "}
+            {t("If the backup and the existing data overlap (e.g. this is the same household restored from an old snapshot), you will end up with duplicates of everything that overlaps. Only continue if you specifically intend that.")}
           </p>
           <div className="form-actions">
             <button className="danger" onClick={handleConfirmOverride}>
-              Restore anyway (may create duplicates)
+              {t("Restore anyway (may create duplicates)")}
             </button>
             <button className="secondary" onClick={handleCancelOverride}>
-              Cancel
+              {t("Cancel")}
             </button>
           </div>
         </div>
@@ -125,13 +126,20 @@ export function RestoreBackup({ onRestored }: RestoreBackupProps) {
 
       {state.status === 'success' && state.summary && (
         <div className="notice notice-success">
-          <h4>Restore complete</h4>
+          <h4>{t("Restore complete")}</h4>
           <p>
-            {state.summary.assets} assets, {state.summary.fuel_logs} fuel logs,{' '}
-            {state.summary.maintenance_records} maintenance records, {state.summary.maintenance_schedules}{' '}
-            maintenance schedules, {state.summary.attachments} attachment files restored.
+            {t("{assets} assets, {fuelLogs} fuel logs, {records} maintenance records, {schedules} maintenance schedules, {files} attachment files restored.", {
+              assets: state.summary.assets,
+              fuelLogs: state.summary.fuel_logs,
+              records: state.summary.maintenance_records,
+              schedules: state.summary.maintenance_schedules,
+              files: state.summary.attachments,
+            })}
             {state.summary.skipped_attachments > 0 &&
-              ` ${state.summary.skipped_attachments} attachment(s) skipped (no file bundled in the backup, or a kind this platform can't link).`}
+              " " +
+                t("{n} attachment(s) skipped (no file bundled in the backup, or a kind this platform can't link).", {
+                  n: state.summary.skipped_attachments,
+                })}
           </p>
         </div>
       )}

@@ -4,6 +4,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { getCurrentHousehold, listMembers } from "../../api/households";
 import type { HouseholdMember } from "../../api/types";
+import { t } from "../../i18n/index.ts";
 
 /**
  * The household's members, plus a user_id → display name lookup for the
@@ -31,10 +32,10 @@ export function useHouseholdMembers() {
    * people both called "Alex" can be told apart.
    */
   function pickerLabel(member: HouseholdMember): string {
-    const name = member.user_id === myUserId ? `Me (${member.display_name})` : member.display_name;
+    const name = member.user_id === myUserId ? t("Me ({name})", { name: member.display_name }) : member.display_name;
     const shared = (members ?? []).filter((m) => m.display_name === member.display_name).length > 1;
     if (!shared) return name;
-    return `${name} \u00b7 ${member.email || "app only"}`;
+    return `${name} \u00b7 ${member.email || t("app only")}`;
   }
 
   /**
@@ -45,7 +46,7 @@ export function useHouseholdMembers() {
    */
   function nameFor(userId: string | null | undefined): string | null {
     if (!userId) return null;
-    return byId.get(userId)?.display_name ?? "Someone";
+    return byId.get(userId)?.display_name ?? t("Someone");
   }
 
   return { members, isLoading, byId, nameFor, myUserId, pickerMembers, pickerLabel };

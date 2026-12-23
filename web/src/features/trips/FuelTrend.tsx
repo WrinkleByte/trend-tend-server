@@ -17,15 +17,21 @@ import {
   type FillUpSaved,
   type FillUpScorecard,
 } from "../../lib/fuelTrend";
+import { locale, t } from "../../i18n/index.ts";
 
 const ARROW: Record<EconomyTrend, string> = { better: "▲", worse: "▼", same: "–" };
-const LABEL: Record<EconomyTrend, string> = { better: "Better", worse: "Worse", same: "About the same" };
+const LABEL: Record<EconomyTrend, string> = { better: t("Better"), worse: t("Worse"), same: t("About the same") };
+const VERSUS: Record<EconomyTrend, string> = {
+  better: t("Better than the fill-up before"),
+  worse: t("Worse than the fill-up before"),
+  same: t("About the same as the fill-up before"),
+};
 
 /** An arrow and the change, coloured: green better, red worse, grey about the same. */
 export function TrendChip({ comparison, units }: { comparison: EconomyComparison; units: UnitSystem }) {
   const change = `${signedChange(comparison.change)} ${economyUnitLabel(units)}`;
   return (
-    <span className={`fuel-trend fuel-trend-${comparison.trend}`} title={`${LABEL[comparison.trend]} than the fill-up before`}>
+    <span className={`fuel-trend fuel-trend-${comparison.trend}`} title={VERSUS[comparison.trend]}>
       <span aria-hidden="true">{ARROW[comparison.trend]}</span>
       <span className="visually-hidden">{LABEL[comparison.trend]}, </span>
       {change}
@@ -34,10 +40,10 @@ export function TrendChip({ comparison, units }: { comparison: EconomyComparison
 }
 
 const BANNER: Record<Exclude<FillUpCelebration, "none">, { title: string; symbol: string }> = {
-  personal_best: { title: "New personal best!", symbol: "🏆 " },
-  improved: { title: "You've improved!", symbol: "★ " },
-  same: { title: "About the same as last time", symbol: "" },
-  worse: { title: "Every tank is different", symbol: "" },
+  personal_best: { title: t("New personal best!"), symbol: "🏆 " },
+  improved: { title: t("You've improved!"), symbol: "★ " },
+  same: { title: t("About the same as last time"), symbol: "" },
+  worse: { title: t("Every tank is different"), symbol: "" },
 };
 
 const withUnit = (c: EconomyComparison | null, units: UnitSystem) =>
@@ -51,13 +57,15 @@ function bannerDetail(
 ): string | null {
   switch (celebration) {
     case "personal_best":
-      return `Your best ever for ${assetName}`;
+      return t("Your best ever for {name}", { name: assetName });
     case "improved":
-      return vsLast && `${vsLast} over your last fill-up`;
+      return vsLast && t("{change} over your last fill-up", { change: vsLast });
     case "same":
-      return vsLast && `${vsLast} against your last fill-up`;
+      return vsLast && t("{change} against your last fill-up", { change: vsLast });
     case "worse":
-      return vsAverage ? `${vsAverage} against your recent average` : vsLast && `${vsLast} against your last fill-up`;
+      return vsAverage
+        ? t("{change} against your recent average", { change: vsAverage })
+        : vsLast && t("{change} against your last fill-up", { change: vsLast });
     default:
       return null;
   }
@@ -69,19 +77,19 @@ function Scorecard({ card, saved, units, assetName }: { card: FillUpScorecard; s
   const litres = usesLitres(units);
   const vsLast = withUnit(feedback.vsPrevious, units);
   const cells: { label: string; value: string; tone?: EconomyTrend }[] = [
-    { label: "Distance", value: `${Math.round(card.distance).toLocaleString()} ${km ? "km" : "mi"}` },
+    { label: t("Distance"), value: `${Math.round(card.distance).toLocaleString(locale())} ${km ? "km" : "mi"}` },
   ];
-  if (card.costPerDistance != null) cells.push({ label: km ? "Cost per km" : "Cost per mile", value: formatMoney(card.costPerDistance) });
+  if (card.costPerDistance != null) cells.push({ label: km ? t("Cost per km") : t("Cost per mile"), value: formatMoney(card.costPerDistance) });
   if (card.priceChange != null) {
     const flat = Math.abs(card.priceChange) < 0.005;
     cells.push({
-      label: litres ? "Price per litre" : "Price per gallon",
+      label: litres ? t("Price per litre") : t("Price per gallon"),
       value: flat ? formatMoney(0) : `${card.priceChange > 0 ? "+" : "−"}${formatMoney(Math.abs(card.priceChange))}`,
       // Cheaper is the good direction for a price.
       tone: flat ? undefined : card.priceChange < 0 ? "better" : "worse",
     });
   }
-  if (feedback.vsPrevious && vsLast) cells.push({ label: "vs last fill-up", value: vsLast, tone: feedback.vsPrevious.trend });
+  if (feedback.vsPrevious && vsLast) cells.push({ label: t("vs last fill-up"), value: vsLast, tone: feedback.vsPrevious.trend });
   const banner = card.celebration === "none" ? null : BANNER[card.celebration];
   const detail = bannerDetail(card.celebration, assetName, vsLast, withUnit(feedback.vsRecentAverage, units));
   return (
@@ -103,7 +111,7 @@ function Scorecard({ card, saved, units, assetName }: { card: FillUpScorecard; s
           </div>
         ))}
       </dl>
-      {card.streak >= 2 && <p className="fill-up-streak">{card.streak} better fill-ups in a row</p>}
+      {card.streak >= 2 && <p className="fill-up-streak">{t("{n} better fill-ups in a row", { n: card.streak })}</p>}
     </>
   );
 }
@@ -135,32 +143,31 @@ export function FillUpSavedDialog({
       {saved.kind === "reading" && feedback ? (
         <>
           <h3 id="fill-up-saved-title" className="fill-up-label">
-            This fill-up
+            {t("This fill-up")}
           </h3>
           <p className="fill-up-saved-economy">
-            {feedback.economy.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+            {feedback.economy.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
             <small> {economyUnitLabel(units)}</small>
           </p>
           {saved.scorecard && <Scorecard card={saved.scorecard} saved={saved} units={units} assetName={assetName} />}
         </>
       ) : (
         <>
-          <h3 id="fill-up-saved-title">Fill-up saved</h3>
+          <h3 id="fill-up-saved-title">{t("Fill-up saved")}</h3>
           {saved.kind === "first_full" ? (
-            <p>Fuel economy is worked out from one full tank to the next, so it starts at your next full fill-up.</p>
+            <p>{t("Fuel economy is worked out from one full tank to the next, so it starts at your next full fill-up.")}</p>
           ) : saved.kind === "partial" ? (
-            <p>A partial fill-up has no fuel economy of its own: it counts toward your next full tank.</p>
+            <p>{t("A partial fill-up has no fuel economy of its own: it counts toward your next full tank.")}</p>
           ) : (
             <p>
-              No fuel economy for this fill-up: it needs the odometer and the amount of fuel, on this fill-up and the
-              ones since your last full tank.
+              {t("No fuel economy for this fill-up: it needs the odometer and the amount of fuel, on this fill-up and the ones since your last full tank.")}
             </p>
           )}
         </>
       )}
       <div className="form-actions">
         <button type="button" autoFocus onClick={() => ref.current?.close()}>
-          OK
+          {t("OK")}
         </button>
       </div>
     </dialog>

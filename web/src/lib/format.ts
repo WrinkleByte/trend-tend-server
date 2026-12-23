@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 WrinkleByte LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { locale } from "../i18n/index.ts";
+
 let moneyCurrency = "USD";
 
 /** The household's currency (ISO 4217, server setting "currency", #203), or USD when the
@@ -13,7 +15,7 @@ export function setMoneyCurrency(code: string | null | undefined): void {
 /** "$1,234.50" (or "1.234,50 €" for a household in EUR). Costs arrive from the API as decimal strings. */
 export function formatMoney(value: number | string | null | undefined): string {
   const n = Number(value ?? 0);
-  return (Number.isFinite(n) ? n : 0).toLocaleString(undefined, {
+  return (Number.isFinite(n) ? n : 0).toLocaleString(locale(), {
     style: "currency",
     currency: moneyCurrency,
   });
@@ -26,7 +28,7 @@ export function formatDate(isoDate: string | null | undefined): string {
   if (!isoDate) return "";
   const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number);
   if (!y || !m || !d) return isoDate;
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+  return new Date(y, m - 1, d).toLocaleDateString(locale(), {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -39,5 +41,5 @@ export function formatDateTime(isoTimestamp: string | null | undefined): string 
   if (!isoTimestamp) return "";
   const date = new Date(isoTimestamp);
   if (Number.isNaN(date.getTime())) return isoTimestamp;
-  return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  return date.toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
 }

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type { MaintenanceRecord, MaintenanceSchedule } from "../../api/types";
+import { t } from "../../i18n/index.ts";
 
 // Ports tendfida-mobile's shared/src/commonMain/kotlin/com/wrinklebyte/domain/MaintenanceAlertCalculator.kt.
 // Hardcoded rather than a household/user setting -- there's no backend or
@@ -97,13 +98,13 @@ const CATEGORY_LABEL_OVERRIDES: Record<string, string> = {
  * capitalized ("oil_change" -> "Oil Change"). Display only -- schedule
  * matching compares keys, never labels. */
 export function categoryLabel(category: string): string {
-  return (
+  return t(
     CATEGORY_LABEL_OVERRIDES[category] ??
-    category
-      .replaceAll("_", " ")
-      .split(" ")
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(" ")
+      category
+        .replaceAll("_", " ")
+        .split(" ")
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(" "),
   );
 }
 

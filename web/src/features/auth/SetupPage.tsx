@@ -7,6 +7,7 @@ import { MIN_PASSWORD_LENGTH, PASSWORD_HINT, passwordPolicyError, register } fro
 import { ApiError } from "../../api/client";
 import { useAuthStore } from "../../auth/authStore";
 import { StatusMessage } from "../../components/StatusMessage";
+import { t } from "../../i18n/index.ts";
 
 /**
  * Shown instead of the normal login/register flow when GET /auth/setup-status
@@ -42,8 +43,8 @@ export function SetupPage() {
       setError(
         passwordPolicyError(err) ??
           (err instanceof ApiError
-            ? "Couldn't create the admin account — check your details and try again."
-            : "Something went wrong."),
+            ? t("Couldn't create the admin account — check your details and try again.")
+            : t("Something went wrong.")),
       );
     } finally {
       setSubmitting(false);
@@ -53,28 +54,28 @@ export function SetupPage() {
   return (
     <div className="auth-page">
       <form className="auth-form" onSubmit={handleSubmit}>
-        <h1>Welcome to WrinkleByte Maintenance Tracker</h1>
-        <p>This looks like a fresh install — set up the first account to get started.</p>
+        <h1>{t("Welcome to WrinkleByte Maintenance Tracker")}</h1>
+        <p>{t("This looks like a fresh install — set up the first account to get started.")}</p>
         {error && <StatusMessage>{error}</StatusMessage>}
         <label>
-          Your name
+          {t("Your name")}
           <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} required />
         </label>
         <label>
-          Household name
+          {t("Household name")}
           <input
-            placeholder="e.g. The Smith Family"
+            placeholder={t("e.g. The Smith Family")}
             value={householdName}
             onChange={(e) => setHouseholdName(e.target.value)}
             required
           />
         </label>
         <label>
-          Email
+          {t("Email")}
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
         <label>
-          Password
+          {t("Password")}
           <input
             type="password"
             value={password}
@@ -85,9 +86,9 @@ export function SetupPage() {
           <small className="field-hint">{PASSWORD_HINT}</small>
         </label>
         <button type="submit" disabled={submitting}>
-          {submitting ? "Setting up…" : "Create admin account"}
+          {submitting ? t("Setting up…") : t("Create admin account")}
         </button>
-        <p>You can configure email (for password resets) later under Settings.</p>
+        <p>{t("You can configure email (for password resets) later under Settings.")}</p>
       </form>
     </div>
   );

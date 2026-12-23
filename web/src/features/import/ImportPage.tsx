@@ -6,6 +6,7 @@ import { listAssets } from '../../api/assets';
 import { AcarImport } from './AcarImport';
 import { FuellyImport } from './FuellyImport';
 import { RestoreBackup } from './RestoreBackup';
+import { t } from "../../i18n/index.ts";
 
 function invalidateAllHouseholdData(queryClient: ReturnType<typeof useQueryClient>) {
   // A restore can create assets plus maintenance records/schedules for
@@ -33,7 +34,7 @@ export function ImportPage() {
   if (isLoading) {
     return (
       <div className="page-narrow">
-        <p>Loading assets…</p>
+        <p>{t("Loading assets…")}</p>
       </div>
     );
   }

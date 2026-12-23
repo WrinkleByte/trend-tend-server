@@ -7,6 +7,7 @@
 // FuelLogReading.kt); keep the two in step. The reading lives in odometer_reading either way.
 
 import type { Asset } from "../../api/types";
+import { t } from "../../i18n/index.ts";
 
 type AssetLike = Pick<Asset, "asset_type" | "equipment_details">;
 
@@ -16,7 +17,7 @@ export function fuelReadingIsHours(asset: AssetLike): boolean {
 }
 
 export function fuelReadingLabel(asset: AssetLike): string {
-  return fuelReadingIsHours(asset) ? "Hours" : "Odometer";
+  return fuelReadingIsHours(asset) ? t("Hours") : t("Odometer");
 }
 
 /** MPG means nothing for an hour-meter reading. */

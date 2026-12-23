@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 WrinkleByte LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { locale } from "../i18n/index.ts";
+
 /**
  * Cost Trends, cost of ownership and fuel economy for one asset: the web
  * side of the mobile apps' shared calculations, ported rule for rule so
@@ -166,7 +168,10 @@ export interface CostTrend {
 /** Past this many months, "All" switches from monthly to yearly bars. */
 export const MAX_MONTHLY_BARS = 36;
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "Jan", "janv.", "1月": the month's short name in the chosen language. */
+function monthName(month: number): string {
+  return new Date(2000, month - 1, 1).toLocaleDateString(locale(), { month: "short" });
+}
 
 /** Month index counted from year 0, for stepping through months. */
 function monthIndex(day: Day): number {
@@ -219,8 +224,8 @@ export function costTrend(service: CostEntry[], fuel: CostEntry[], monthsBack: n
     const start = fromMonthIndex(cursor);
     periods.push({
       start: iso(start),
-      label: yearly ? `${start.y}` : `${MONTHS[start.m - 1]} ${start.y}`,
-      shortLabel: yearly ? `${start.y}` : MONTHS[start.m - 1],
+      label: yearly ? `${start.y}` : new Date(start.y, start.m - 1, 1).toLocaleDateString(locale(), { month: "short", year: "numeric" }),
+      shortLabel: yearly ? `${start.y}` : monthName(start.m),
       service: s.filter(inBucket).reduce((sum, e) => sum + e.amount, 0),
       fuel: f.filter(inBucket).reduce((sum, e) => sum + e.amount, 0),
     });

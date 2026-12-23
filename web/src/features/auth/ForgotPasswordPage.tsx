@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { forgotPassword } from "../../api/auth";
+import { t } from "../../i18n/index.ts";
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -24,10 +25,10 @@ export function ForgotPasswordPage() {
     return (
       <div className="auth-page">
         <div className="auth-form">
-          <h1>Check your email</h1>
-          <p>If that email is registered, we&rsquo;ve sent a link to reset your password.</p>
+          <h1>{t("Check your email")}</h1>
+          <p>{t("If that email is registered, we’ve sent a link to reset your password.")}</p>
           <p>
-            <Link to="/login">Back to log in</Link>
+            <Link to="/login">{t("Back to log in")}</Link>
           </p>
         </div>
       </div>
@@ -37,17 +38,17 @@ export function ForgotPasswordPage() {
   return (
     <div className="auth-page">
       <form className="auth-form" onSubmit={handleSubmit}>
-        <h1>Forgot password</h1>
-        <p>Enter your email and we&rsquo;ll send you a reset link, if email is configured on this instance.</p>
+        <h1>{t("Forgot password")}</h1>
+        <p>{t("Enter your email and we’ll send you a reset link, if email is configured on this instance.")}</p>
         <label>
-          Email
+          {t("Email")}
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
         <button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending ? "Sending…" : "Send reset link"}
+          {mutation.isPending ? t("Sending…") : t("Send reset link")}
         </button>
         <p>
-          <Link to="/login">Back to log in</Link>
+          <Link to="/login">{t("Back to log in")}</Link>
         </p>
       </form>
     </div>

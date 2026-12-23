@@ -12,6 +12,7 @@ import { PeriodPicker } from "../assets/CostsSection";
 import { FuelMap } from "./FuelMap";
 import { PERIODS, type PeriodKey } from "../assets/useAssetCosts";
 import { fuelTracksEconomy } from "./fuelReading";
+import { fixed, t } from "../../i18n/index.ts";
 
 /** The first day of the month monthsBack-1 months before today's: the same
  * cutoff mobile's Fuel Economy chart uses for its range. */
@@ -47,28 +48,28 @@ export function FuelEconomyChart({ asset, logs }: { asset: Asset; logs: FuelLog[
   const months = PERIODS.find((p) => p.key === period)!.months;
   const all = mpgSeries(logs);
   const points = months == null ? all : all.filter((p) => p.performedAt.slice(0, 10) >= cutoff(months));
-  const show = (mpg: number | null) => (mpg == null ? "—" : economyForDisplay(mpg, units).toFixed(1));
+  const show = (mpg: number | null) => (mpg == null ? "—" : fixed(economyForDisplay(mpg, units), 1));
 
   return (
     <section className="fuel-economy" aria-labelledby="fuel-economy-heading">
-      <h2 id="fuel-economy-heading">Fuel Economy</h2>
-      <PeriodPicker value={period} onChange={setPeriod} label="Fuel economy time range" />
+      <h2 id="fuel-economy-heading">{t("Fuel Economy")}</h2>
+      <PeriodPicker value={period} onChange={setPeriod} label={t("Fuel economy time range")} />
       {points.length < 2 ? (
         <div className="chart-empty">
-          <strong>Not Enough Data Yet</strong>
-          <p>Log at least two full fill-ups to see your fuel economy trend.</p>
+          <strong>{t("Not Enough Data Yet")}</strong>
+          <p>{t("Log at least two full fill-ups to see your fuel economy trend.")}</p>
         </div>
       ) : (
         <>
           <div className="stat-row">
             <div className="stat-tile">
-              <span className="stat-label">Last 5 Avg</span>
+              <span className="stat-label">{t("Last 5 Avg")}</span>
               <span className="stat-value" data-testid="economy-last5">
                 {show(trailingAverage(points))} <small>{unit}</small>
               </span>
             </div>
             <div className="stat-tile">
-              <span className="stat-label">All-Time Avg</span>
+              <span className="stat-label">{t("All-Time Avg")}</span>
               <span className="stat-value" data-testid="economy-all-time">
                 {show(allTimeAverage(points))} <small>{unit}</small>
               </span>
@@ -101,20 +102,20 @@ function EconomyLine({ values, unit }: { values: { date: string; value: number }
       className="economy-chart"
       viewBox={`0 0 ${W} ${H}`}
       role="img"
-      aria-label={`Fuel economy, ${values.length} fill-up intervals, from ${values[0].value.toFixed(1)} to ${values[last].value.toFixed(1)} ${unit}`}
+      aria-label={t("Fuel economy, {n} fill-up intervals, from {first} to {last} {unit}", { n: values.length, first: fixed(values[0].value, 1), last: fixed(values[last].value, 1), unit })}
       data-testid="fuel-economy-chart"
     >
       <line x1={pad.left} x2={W - pad.right} y1={H - pad.bottom} y2={H - pad.bottom} className="chart-axis" />
       <text x={pad.left - 6} y={y(hi) + 4} className="chart-tick" textAnchor="end">
-        {hi.toFixed(0)}
+        {fixed(hi, 0)}
       </text>
       <text x={pad.left - 6} y={y(lo) + 4} className="chart-tick" textAnchor="end">
-        {lo.toFixed(0)}
+        {fixed(lo, 0)}
       </text>
       <path d={path} className="economy-line" fill="none" />
       {values.map((v, i) => (
         <circle key={i} cx={x(i)} cy={y(v.value)} r={4} className="economy-point">
-          <title>{`${formatDate(v.date)}: ${v.value.toFixed(1)} ${unit}`}</title>
+          <title>{`${formatDate(v.date)}: ${fixed(v.value, 1)} ${unit}`}</title>
         </circle>
       ))}
       <text x={x(0)} y={H - 6} className="chart-tick" textAnchor="start">

@@ -10,6 +10,7 @@ import { InstanceSettingsSection } from "./InstanceSettingsSection";
 import { RegionalSection } from "./RegionalSection";
 import { RegistrationSection } from "./RegistrationSection";
 import { UserManagementSection } from "./UserManagementSection";
+import { t } from "../../i18n/index.ts";
 
 export interface SettingsSection {
   /** The address: /settings/<id>. */
@@ -29,25 +30,25 @@ export interface SettingsGroup {
  * entry here: the sidebar, the address and the admin gating follow. */
 export const SETTINGS_GROUPS: SettingsGroup[] = [
   {
-    label: "You",
+    label: t("You"),
     sections: [
-      { id: "devices", label: "Phones & devices", element: <ApiTokensPage /> },
-      { id: "display", label: "Display", element: <DisplaySection /> },
-      { id: "regional", label: "Regional", element: <RegionalSection /> },
+      { id: "devices", label: t("Phones & devices"), element: <ApiTokensPage /> },
+      { id: "display", label: t("Display"), element: <DisplaySection /> },
+      { id: "regional", label: t("Regional"), element: <RegionalSection /> },
     ],
   },
   {
-    label: "Household",
-    sections: [{ id: "danger-zone", label: "Delete data", element: <DangerZoneSection /> }],
+    label: t("Household"),
+    sections: [{ id: "danger-zone", label: t("Delete data"), element: <DangerZoneSection /> }],
   },
   {
-    label: "Server",
+    label: t("Server"),
     adminOnly: true,
     sections: [
-      { id: "email", label: "Email (SMTP)", element: <InstanceSettingsSection /> },
+      { id: "email", label: t("Email (SMTP)"), element: <InstanceSettingsSection /> },
       { id: "registration", label: "Sign-ups", element: <RegistrationSection /> },
-      { id: "households", label: "Households", element: <AdminHouseholdsSection /> },
-      { id: "users", label: "Users", element: <UserManagementSection /> },
+      { id: "households", label: t("Households"), element: <AdminHouseholdsSection /> },
+      { id: "users", label: t("Users"), element: <UserManagementSection /> },
     ],
   },
 ];

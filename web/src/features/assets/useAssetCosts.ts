@@ -6,13 +6,14 @@ import { listFuelLogs } from "../../api/fuelLogs";
 import { listMaintenanceRecords } from "../../api/maintenanceRecords";
 import type { Asset } from "../../api/types";
 import { costOfOwnership, todayIso } from "../../lib/costs";
+import { t } from "../../i18n/index.ts";
 
 /** The range picker shared by Cost Trends and Fuel Economy, as on mobile. */
 export const PERIODS = [
-  { key: "6M", label: "6M", months: 6 },
-  { key: "1Y", label: "1Y", months: 12 },
-  { key: "3Y", label: "3Y", months: 36 },
-  { key: "ALL", label: "All", months: null },
+  { key: "6M", label: t("6M"), months: 6 },
+  { key: "1Y", label: t("1Y"), months: 12 },
+  { key: "3Y", label: t("3Y"), months: 36 },
+  { key: "ALL", label: t("All"), months: null },
 ] as const;
 export type PeriodKey = (typeof PERIODS)[number]["key"];
 

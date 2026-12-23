@@ -1,3 +1,4 @@
+import { locale, plural, t } from "../../i18n/index.ts";
 // SPDX-FileCopyrightText: 2026 WrinkleByte LLC
 // SPDX-License-Identifier: AGPL-3.0-only
 
@@ -53,15 +54,16 @@ export function fileKind(contentType: string | null | undefined, originalFilenam
   if (known[type]) return known[type];
   const dot = (originalFilename ?? "").lastIndexOf(".");
   const ext = dot > 0 ? (originalFilename ?? "").slice(dot + 1).trim() : "";
-  return ext && ext.length <= 5 ? ext.toUpperCase() : "File";
+  return ext && ext.length <= 5 ? ext.toUpperCase() : t("File");
 }
 
 /** A file size the way people read it: "812 bytes", "270 KB", "4.2 MB". */
 export function fileSize(bytes: number | null | undefined): string {
   const b = Math.max(0, bytes ?? 0);
-  if (b < 1024) return `${b} bytes`;
-  if (b < 1024 * 1024) return `${Math.round(b / 1024)} KB`;
-  return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+  if (b < 1024) return plural(b, "{n} byte", "{n} bytes");
+  if (b < 1024 * 1024) return t("{n} KB", { n: Math.round(b / 1024) });
+  const mb = (b / (1024 * 1024)).toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return t("{n} MB", { n: mb });
 }
 
 /**

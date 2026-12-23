@@ -6,6 +6,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { TabNav } from "../../components/ui/TabNav";
 import { ExportPage } from "../export/ExportPage";
 import { ImportPage } from "../import/ImportPage";
+import { t } from "../../i18n/index.ts";
 
 /** Import and export are occasional jobs, so they share one menu entry
  * instead of taking two slots in the main navigation. */
@@ -14,12 +15,12 @@ export function DataPage() {
   if (tab !== "import" && tab !== "export") return <Navigate to="/data/export" replace />;
   return (
     <div>
-      <PageHeader title="Import & export" subtitle="Back up your household, or bring records in from another app." />
+      <PageHeader title={t("Import & export")} subtitle={t("Back up your household, or bring records in from another app.")} />
       <TabNav
-        label="Import or export"
+        label={t("Import or export")}
         items={[
-          { to: "/data/export", label: "Export" },
-          { to: "/data/import", label: "Import" },
+          { to: "/data/export", label: t("Export") },
+          { to: "/data/import", label: t("Import") },
         ]}
       />
       {tab === "import" ? <ImportPage /> : <ExportPage />}
