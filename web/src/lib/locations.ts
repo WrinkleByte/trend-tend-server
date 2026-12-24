@@ -117,3 +117,17 @@ export function locationPath(assets: Asset[], propertyId: string): string {
   }
   return names.join(" › ");
 }
+
+/** The assets that can be put at [locationId]: everything but the location itself and
+ * the properties it is inside (that would be a loop). */
+export function assignableTo(assets: Asset[], locationId: string): Asset[] {
+  const byId = new Map(assets.map((a) => [a.id, a]));
+  const excluded = new Set<string>([locationId]);
+  let current = locationOf(byId.get(locationId) ?? ({} as Asset));
+  while (current && !excluded.has(current)) {
+    excluded.add(current);
+    const next = byId.get(current);
+    current = next ? locationOf(next) : null;
+  }
+  return assets.filter((a) => !excluded.has(a.id)).sort((a, b) => a.name.localeCompare(b.name));
+}

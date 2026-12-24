@@ -28,6 +28,7 @@ import { WHOLE_NUMBER_INPUT } from "../../components/wholeNumberInput";
 import { locale, t } from "../../i18n/index.ts";
 import { tr } from "../../i18n/rich.tsx";
 import { buildLocationTree, findNode, isLocation, locationOf, locationPath } from "../../lib/locations";
+import { AssignAssets } from "../locations/AssignAssets";
 import { LocationContents } from "../locations/LocationContents";
 import { LocationSelect } from "../locations/LocationSelect";
 
@@ -652,6 +653,7 @@ function AtThisProperty({ propertyId, assets }: { propertyId: string; assets: As
         </p>
       )}
       <LocationContents assets={node.assets} inside={node.children} />
+      <AssignAssets assets={assets} locationId={propertyId} key={propertyId} />
       <p className="field-hint">
         <Link to={`/locations?at=${propertyId}`}>{t("Show on the Locations page")}</Link>
       </p>

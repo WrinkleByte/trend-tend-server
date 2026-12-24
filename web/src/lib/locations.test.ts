@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Asset } from "../api/types.ts";
-import { buildLocationTree, countWithin, findNode, flatten, locationChoices, locationOf, locationPath } from "./locations.ts";
+import { assignableTo, buildLocationTree, countWithin, findNode, flatten, locationChoices, locationOf, locationPath } from "./locations.ts";
 
 function asset(id: string, asset_type: Asset["asset_type"], location: string | null = null, extra: Partial<Asset> = {}): Asset {
   return {
@@ -78,4 +78,11 @@ test("a loop or a missing property loses nothing", () => {
 test("a home system is a location too", () => {
   const tree = buildLocationTree([asset("Stage Coach", "home_system"), asset("TV", "valuable", "Stage Coach")]);
   assert.deepEqual(flatten(tree.roots).map((n) => `${n.property.name}: ${n.assets.map((a) => a.name)}`), ["Stage Coach: TV"]);
+});
+
+test("assigning to a property leaves out itself and the properties it is inside", () => {
+  const names = assignableTo(household, "Shed").map((a) => a.name);
+  assert.ok(!names.includes("Shed") && !names.includes("House"));
+  assert.ok(names.includes("Back shelf") || names.includes("Shelf"));
+  assert.ok(names.includes("Golf") && names.includes("Ring") && names.includes("Cabin"));
 });

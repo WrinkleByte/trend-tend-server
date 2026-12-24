@@ -2020,3 +2020,45 @@ ul {
   display: block;
   margin: 12px 0 8px;
 }
+
+.location-add {
+  margin: 12px 0;
+}
+
+.location-assign {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.location-assign-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.location-assign-list li {
+  padding: 6px 0;
+}
+
+.location-assign-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.location-toggle {
+  background: none;
+  border: none;
+  padding: 0 6px 0 0;
+  min-width: 24px;
+  font-size: 1rem;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.location-toggle:hover {
+  color: var(--text-h);
+}
