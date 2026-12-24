@@ -8,6 +8,9 @@ export interface ServerMeta {
   server_version: string;
   api_version: number;
   capabilities: string[];
+  /** Optional web pages turned on by the server's operator (absent on servers
+   * before 1.14.0). */
+  web_features?: string[];
 }
 
 export function getServerMeta(): Promise<ServerMeta> {

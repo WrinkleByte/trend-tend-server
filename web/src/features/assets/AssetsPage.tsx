@@ -9,6 +9,9 @@ import type { Asset, AssetType } from "../../api/types";
 import { useHouseholdMembers } from "../household/useHouseholdMembers";
 import { ASSET_TYPES, statusLabel } from "./assetTypes";
 import { t } from "../../i18n/index.ts";
+import { LocationSelect } from "../locations/LocationSelect";
+import { useWebFeature } from "../../app/webFeatures";
+import { isLocation } from "../../lib/locations";
 
 // Remembered per browser so the choice survives a reload — it's a view
 // preference, not shared state, so it deliberately doesn't go to the server.
@@ -62,6 +65,8 @@ export function AssetsPage() {
   const activeCategory = searchParams.get("category") ?? DEFAULT_CATEGORY;
   const [name, setName] = useState("");
   const [assetType, setAssetType] = useState<AssetType>("equipment");
+  const [locationId, setLocationId] = useState<string | null>(null);
+  const locationsOn = useWebFeature("locations");
 
   // Keeps the create form's Type picker pointed at whichever tab you're
   // looking at (e.g. on the Valuables tab, "Add asset" defaults to
@@ -77,7 +82,12 @@ export function AssetsPage() {
 
   const createMutation = useMutation({
     mutationFn: () =>
-      createAsset({ asset_type: assetType, name, owner_user_id: ownerUserId || null }),
+      createAsset({
+        asset_type: assetType,
+        name,
+        owner_user_id: ownerUserId || null,
+        ...(locationId ? { location_asset_id: locationId } : {}),
+      }),
     onSuccess: () => {
       setName("");
       queryClient.invalidateQueries({ queryKey: ["assets"] });
@@ -165,6 +175,9 @@ export function AssetsPage() {
               </option>
             ))}
           </select>
+        )}
+        {locationsOn && (assets ?? []).some(isLocation) && (
+          <LocationSelect assets={assets ?? []} value={locationId} onChange={setLocationId} />
         )}
         <button type="submit" disabled={createMutation.isPending}>
           {t("Add asset")}
