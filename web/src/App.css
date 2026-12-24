@@ -1982,10 +1982,20 @@ ul {
   margin-top: 16px;
 }
 
-.location-contents .location-branch {
-  margin-left: 20px;
-  padding-left: 14px;
+/* Everything at a location (the locations inside it and its assets) sits indented
+   under its heading, on a guide line, so each level's lineage reads at a glance. */
+.location-contents {
+  margin-left: 11px;
+  padding-left: 22px;
   border-left: 2px solid var(--border);
+}
+
+.location-contents .location-branch {
+  margin-top: 10px;
+}
+
+.location-contents > .asset-list {
+  margin-top: 6px;
 }
 
 .location-heading {
