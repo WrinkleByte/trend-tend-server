@@ -9,6 +9,7 @@ import type { Asset } from "../../api/types";
 import { plural, t } from "../../i18n/index.ts";
 import { buildLocationTree, countWithin, locationOf, type LocationNode } from "../../lib/locations";
 import { assetTypeLabel } from "../assets/assetTypes";
+import { useWebFeature } from "../../app/webFeatures";
 import { AddLocationForm } from "./AddLocationForm";
 import { AssignAssets } from "./AssignAssets";
 
@@ -100,7 +101,16 @@ export function LocationsPage() {
   const [searchParams] = useSearchParams();
   const [open, setOpen] = useState<Set<string> | null>(null);
   const [unplacedOpen, setUnplacedOpen] = useState(false);
+  const enabled = useWebFeature("locations");
 
+  if (!enabled) {
+    return (
+      <div className="locations-page">
+        <h1>{t("Locations")}</h1>
+        <p>{t("Locations isn't turned on for this server. Its administrator can turn it on with WEB_LOCATIONS=true.")}</p>
+      </div>
+    );
+  }
   if (isLoading || !assets) return <p>{t("Loading…")}</p>;
   const active = assets.filter((a) => a.status === "active");
   const tree = buildLocationTree(active);

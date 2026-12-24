@@ -88,6 +88,7 @@ services:
       SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
       SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:-}
       SMTP_FORCE_ENV: ${SMTP_FORCE_ENV:-false}
+      WEB_LOCATIONS: ${WEB_LOCATIONS:-false}
     volumes:
       # Generated secrets (when not set in .env) live here.
       - server_data:/data

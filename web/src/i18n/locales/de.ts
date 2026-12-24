@@ -426,6 +426,7 @@ const table: Record<string, string> = {
   "Loading…": "Wird geladen …",
   "Location": "Standort",
   "Locations": "Orte",
+  "Locations isn't turned on for this server. Its administrator can turn it on with WEB_LOCATIONS=true.": "Orte sind auf diesem Server nicht eingeschaltet. Die Administration kann sie mit WEB_LOCATIONS=true einschalten.",
   "Log at least two full fill-ups to see your fuel economy trend.": "Erfasse mindestens zwei Volltankungen, um deine Verbrauchsentwicklung zu sehen.",
   "Log in": "Anmelden",
   "Log out": "Abmelden",

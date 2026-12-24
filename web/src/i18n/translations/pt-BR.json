@@ -334,6 +334,7 @@
  "Loading…": "Carregando…",
  "Location": "Localização",
  "Locations": "Locais",
+ "Locations isn't turned on for this server. Its administrator can turn it on with WEB_LOCATIONS=true.": "Locais não estão ativados neste servidor. O administrador pode ativá-los com WEB_LOCATIONS=true.",
  "Log at least two full fill-ups to see your fuel economy trend.": "Registre pelo menos dois abastecimentos de tanque cheio para ver a tendência de consumo.",
  "Log in": "Entrar",
  "Log out": "Sair",

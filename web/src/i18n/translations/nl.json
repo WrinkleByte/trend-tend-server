@@ -334,6 +334,7 @@
  "Loading…": "Laden…",
  "Location": "Locatie",
  "Locations": "Locaties",
+ "Locations isn't turned on for this server. Its administrator can turn it on with WEB_LOCATIONS=true.": "Locaties staan niet aan op deze server. De beheerder kan ze aanzetten met WEB_LOCATIONS=true.",
  "Log at least two full fill-ups to see your fuel economy trend.": "Log minstens twee volle tankbeurten om je verbruikstrend te zien.",
  "Log in": "Inloggen",
  "Log out": "Uitloggen",

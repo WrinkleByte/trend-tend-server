@@ -41,6 +41,7 @@ Set in `.env` (see `.env.example` for the full list, defaults shown):
 | `STORAGE_LOCAL_ROOT` | `./data/attachments` | Only used when `STORAGE_BACKEND=local_disk` |
 | `STORAGE_S3_*` | *(empty)* | Bucket/endpoint/credentials — only used when `STORAGE_BACKEND=s3`; works against AWS S3 or any S3-compatible endpoint (MinIO, R2, B2) |
 | `FRONTEND_URL` | `http://localhost:5173` | Public URL the web app is reachable at — baked into the password-reset link sent by email. **Set this to your real domain in production**, or reset emails will link to `localhost`. |
+| `WEB_LOCATIONS` | `false` | Shows Locations in the web app (properties inside properties, and where each asset is). The API stores and syncs locations either way; this only turns the web pages on. |
 | `SMTP_*` | *(disabled)* | One-time seed for the SMTP relay used to send password-reset email (`SMTP_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_USE_TLS`, `SMTP_FROM_ADDRESS`) — only applied the first time the settings row is created; reconfigure afterward via the instance-admin Settings UI, or set `SMTP_FORCE_ENV=true` to make these env vars the permanent source of truth instead. |
 
 ## Admin operations

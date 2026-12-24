@@ -398,3 +398,15 @@ async def test_sync_rejects_a_location_loop(client, auth_headers):
 async def test_the_server_says_it_knows_locations(client):
     meta = (await client.get(f"{API}/meta")).json()
     assert "asset_locations" in meta["capabilities"]
+
+
+async def test_web_locations_setting_is_reported_in_meta(client, monkeypatch):
+    # WEB_LOCATIONS only turns the web pages on; the API keeps the capability either way.
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "web_locations", False)
+    off = (await client.get("/api/v1/meta")).json()
+    assert off["web_features"] == [] and "asset_locations" in off["capabilities"]
+    monkeypatch.setattr(get_settings(), "web_locations", True)
+    on = (await client.get("/api/v1/meta")).json()
+    assert on["web_features"] == ["locations"]

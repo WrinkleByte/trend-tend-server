@@ -426,6 +426,7 @@ const table: Record<string, string> = {
   "Loading…": "読み込み中…",
   "Location": "場所",
   "Locations": "場所",
+  "Locations isn't turned on for this server. Its administrator can turn it on with WEB_LOCATIONS=true.": "このサーバーでは「場所」がオンになっていません。管理者は WEB_LOCATIONS=true でオンにできます。",
   "Log at least two full fill-ups to see your fuel economy trend.": "燃費の推移を見るには、満タン給油を2回以上記録してください。",
   "Log in": "ログイン",
   "Log out": "ログアウト",

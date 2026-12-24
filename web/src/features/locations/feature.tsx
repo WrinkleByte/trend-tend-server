@@ -7,6 +7,7 @@ import { LocationsPage } from "./LocationsPage";
 
 export const locationsFeature: FeatureModule = {
   id: "locations",
+  webFeature: "locations",
   nav: { to: "/locations", label: t("Locations"), icon: "locations", placement: "primary" },
   routes: [{ path: "/locations", element: <LocationsPage /> }],
 };

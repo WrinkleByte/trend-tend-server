@@ -31,6 +31,7 @@ import { buildLocationTree, findNode, isLocation, locationOf, locationPath } fro
 import { AssignAssets } from "../locations/AssignAssets";
 import { LocationContents } from "../locations/LocationContents";
 import { LocationSelect } from "../locations/LocationSelect";
+import { useWebFeature } from "../../app/webFeatures";
 
 export function AssetDetailPage() {
   const { id, tab } = useParams<{ id: string; tab?: string }>();
@@ -53,6 +54,8 @@ export function AssetDetailPage() {
 
   // For the Location picker, and a property's "At this property" list.
   const { data: allAssets } = useQuery({ queryKey: ["assets"], queryFn: () => listAssets() });
+  // Locations is optional on the web (WEB_LOCATIONS); hidden, an asset keeps its location.
+  const locationsOn = useWebFeature("locations");
 
   const { members, nameFor, pickerMembers, pickerLabel } = useHouseholdMembers();
   const [form, setForm] = useState<Partial<AssetCreateInput>>({});
@@ -223,7 +226,7 @@ export function AssetDetailPage() {
       {activeTab === "overview" && (
         <div className="asset-bottom">
           <AssetOverview asset={asset} />
-          {isLocation(asset) && <AtThisProperty propertyId={asset.id} assets={allAssets ?? []} />}
+          {locationsOn && isLocation(asset) && <AtThisProperty propertyId={asset.id} assets={allAssets ?? []} />}
           <section className="asset-detail-panel">
             <MaintenanceAlertsSection
               assetId={asset.id}
@@ -262,21 +265,23 @@ export function AssetDetailPage() {
                 </span>
               </div>
             )}
-            <div>
-              <label htmlFor="asset-location">{t("Location")}</label>
-              <LocationSelect
-                id="asset-location"
-                assets={allAssets ?? []}
-                asset={asset}
-                value={form.location_asset_id ?? null}
-                onChange={(location) => setForm({ ...form, location_asset_id: location })}
-              />
-              <span className="field-hint">
-                {isLocation(asset)
-                  ? t("The property this one is part of, such as the house a shed belongs to.")
-                  : t("The property it's at. Every property is a location.")}
-              </span>
-            </div>
+            {locationsOn && (
+              <div>
+                <label htmlFor="asset-location">{t("Location")}</label>
+                <LocationSelect
+                  id="asset-location"
+                  assets={allAssets ?? []}
+                  asset={asset}
+                  value={form.location_asset_id ?? null}
+                  onChange={(location) => setForm({ ...form, location_asset_id: location })}
+                />
+                <span className="field-hint">
+                  {isLocation(asset)
+                    ? t("The property this one is part of, such as the house a shed belongs to.")
+                    : t("The property it's at. Every property is a location.")}
+                </span>
+              </div>
+            )}
             <div className="field-full">
               <label>{t("Notes")}</label>
               <textarea
