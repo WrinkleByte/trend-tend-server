@@ -42,7 +42,9 @@ async def location_problem(
     ).one_or_none()
     if row is None:
         return "Location not found"
-    if row.asset_type != AssetType.PROPERTY:
+    # Home System counts too: households use it for the house itself, and the old
+    # valuable "Located at" picker offered both.
+    if row.asset_type not in (AssetType.PROPERTY, AssetType.HOME_SYSTEM):
         return "A location must be a property"
     seen: set[uuid.UUID] = set()
     current = row.location_asset_id

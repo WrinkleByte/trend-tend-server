@@ -18,7 +18,9 @@ export function locationOf(asset: Asset): string | null {
 }
 
 export function isLocation(asset: Asset): boolean {
-  return asset.asset_type === "property";
+  // Home System counts too: households use it for the house itself, and the old
+  // valuable "Located at" picker offered both.
+  return asset.asset_type === "property" || asset.asset_type === "home_system";
 }
 
 /** A property, the properties inside it, and the other assets at it. */
@@ -96,7 +98,7 @@ export function countWithin(node: LocationNode): number {
  * property, the ones inside it (that would be a loop). */
 export function locationChoices(tree: LocationTree, asset?: Pick<Asset, "id" | "asset_type">): LocationNode[] {
   if (!asset) return flatten(tree.roots);
-  const own = asset.asset_type === "property" ? findNode(tree.roots, asset.id) : null;
+  const own = isLocation(asset as Asset) ? findNode(tree.roots, asset.id) : null;
   const excluded = new Set(own ? flatten([own]).map((n) => n.property.id) : [asset.id]);
   return flatten(tree.roots).filter((node) => !excluded.has(node.property.id));
 }

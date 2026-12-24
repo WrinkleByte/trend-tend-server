@@ -27,7 +27,7 @@ import { ASSET_TYPES, statusLabel } from "./assetTypes";
 import { WHOLE_NUMBER_INPUT } from "../../components/wholeNumberInput";
 import { locale, t } from "../../i18n/index.ts";
 import { tr } from "../../i18n/rich.tsx";
-import { buildLocationTree, findNode, locationOf, locationPath } from "../../lib/locations";
+import { buildLocationTree, findNode, isLocation, locationOf, locationPath } from "../../lib/locations";
 import { LocationContents } from "../locations/LocationContents";
 import { LocationSelect } from "../locations/LocationSelect";
 
@@ -222,7 +222,7 @@ export function AssetDetailPage() {
       {activeTab === "overview" && (
         <div className="asset-bottom">
           <AssetOverview asset={asset} />
-          {asset.asset_type === "property" && <AtThisProperty propertyId={asset.id} assets={allAssets ?? []} />}
+          {isLocation(asset) && <AtThisProperty propertyId={asset.id} assets={allAssets ?? []} />}
           <section className="asset-detail-panel">
             <MaintenanceAlertsSection
               assetId={asset.id}
@@ -271,7 +271,7 @@ export function AssetDetailPage() {
                 onChange={(location) => setForm({ ...form, location_asset_id: location })}
               />
               <span className="field-hint">
-                {asset.asset_type === "property"
+                {isLocation(asset)
                   ? t("The property this one is part of, such as the house a shed belongs to.")
                   : t("The property it's at. Every property is a location.")}
               </span>

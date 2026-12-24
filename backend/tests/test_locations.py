@@ -81,6 +81,15 @@ async def test_a_property_without_details_still_tells_older_apps_its_parent(
     assert ring["valuable_details"]["linked_property_asset_id"] == house["id"]
 
 
+async def test_a_home_system_is_a_location_too(client, auth_headers):
+    # Households use Home System for the house itself; the old "Located at" offered it.
+    house = await _create(client, auth_headers, "home_system", "My Stage Coach")
+    tv = await _create(
+        client, auth_headers, "valuable", "TV", location_asset_id=house["id"]
+    )
+    assert tv["location_asset_id"] == house["id"]
+
+
 async def test_moving_and_clearing_a_location(client, auth_headers):
     house = await _create(client, auth_headers, "property", "House")
     garage = await _create(client, auth_headers, "property", "Garage")

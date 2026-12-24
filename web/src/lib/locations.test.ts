@@ -74,3 +74,8 @@ test("a loop or a missing property loses nothing", () => {
   assert.deepEqual(flatten(tree.roots).map((n) => n.property.name).sort(), ["A", "B"]);
   assert.deepEqual(tree.unplaced.map((a) => a.name), ["Bike"]);
 });
+
+test("a home system is a location too", () => {
+  const tree = buildLocationTree([asset("Stage Coach", "home_system"), asset("TV", "valuable", "Stage Coach")]);
+  assert.deepEqual(flatten(tree.roots).map((n) => `${n.property.name}: ${n.assets.map((a) => a.name)}`), ["Stage Coach: TV"]);
+});
