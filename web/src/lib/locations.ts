@@ -131,3 +131,16 @@ export function assignableTo(assets: Asset[], locationId: string): Asset[] {
   }
   return assets.filter((a) => !excluded.has(a.id)).sort((a, b) => a.name.localeCompare(b.name));
 }
+
+/** Whether [asset] matches a search: every word of [query] found in its name or its
+ * type, either way of writing the type ("home_system" or "home system") or as the
+ * app's language names it ([typeLabel], e.g. "Fahrzeug"). */
+export function matchesAssetSearch(
+  asset: Pick<Asset, "name" | "asset_type">,
+  query: string,
+  typeLabel = "",
+): boolean {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const text = `${asset.name} ${asset.asset_type} ${asset.asset_type.replace(/_/g, " ")} ${typeLabel}`.toLowerCase();
+  return words.every((w) => text.includes(w));
+}

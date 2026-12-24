@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Asset } from "../api/types.ts";
-import { assignableTo, buildLocationTree, countWithin, findNode, flatten, locationChoices, locationOf, locationPath } from "./locations.ts";
+import { assignableTo, matchesAssetSearch, buildLocationTree, countWithin, findNode, flatten, locationChoices, locationOf, locationPath } from "./locations.ts";
 
 function asset(id: string, asset_type: Asset["asset_type"], location: string | null = null, extra: Partial<Asset> = {}): Asset {
   return {
@@ -85,4 +85,14 @@ test("assigning to a property leaves out itself and the properties it is inside"
   assert.ok(!names.includes("Shed") && !names.includes("House"));
   assert.ok(names.includes("Back shelf") || names.includes("Shelf"));
   assert.ok(names.includes("Golf") && names.includes("Ring") && names.includes("Cabin"));
+});
+
+test("asset search matches every word against the name or the type", () => {
+  const mower = { name: "Push Mower", asset_type: "equipment" } as const;
+  assert.ok(matchesAssetSearch(mower, "mow"));
+  assert.ok(matchesAssetSearch(mower, "push equip"));
+  assert.ok(!matchesAssetSearch(mower, "golf"));
+  assert.ok(matchesAssetSearch({ name: "Stage Coach", asset_type: "home_system" }, "home system"));
+  assert.ok(matchesAssetSearch(mower, "  "));
+  assert.ok(matchesAssetSearch(mower, "gerät", "Gerät"));
 });

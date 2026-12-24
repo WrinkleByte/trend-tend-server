@@ -71,6 +71,7 @@ function LocationRow({
 }) {
   const isOpen = open.has(node.property.id);
   const count = countWithin(node);
+  const [adding, setAdding] = useState(false);
   return (
     <section className="location-branch">
       <h3 className="location-heading">
@@ -87,7 +88,22 @@ function LocationRow({
           {node.children.length === 0 && node.assets.length === 0 && (
             <p className="location-empty">{t("Nothing here yet.")}</p>
           )}
-          <AssignAssets assets={assets} locationId={node.property.id} key={node.property.id} />
+          <div className="location-actions">
+            <AssignAssets assets={assets} locationId={node.property.id} key={node.property.id} />
+            {!adding && (
+              <button type="button" className="secondary" onClick={() => setAdding(true)}>
+                {t("Add location here")}
+              </button>
+            )}
+          </div>
+          {adding && (
+            <AddLocationForm
+              assets={assets.filter((a) => a.status === "active")}
+              inside={node.property.id}
+              here
+              onAdded={() => setAdding(false)}
+            />
+          )}
         </div>
       )}
     </section>

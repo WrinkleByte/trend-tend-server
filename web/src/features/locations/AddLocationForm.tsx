@@ -9,7 +9,18 @@ import { t } from "../../i18n/index.ts";
 import { LocationSelect } from "./LocationSelect";
 
 /** Adds a location (a Property or Home System), optionally inside another one. */
-export function AddLocationForm({ assets, inside }: { assets: Asset[]; inside?: string | null }) {
+export function AddLocationForm({
+  assets,
+  inside,
+  here,
+  onAdded,
+}: {
+  assets: Asset[];
+  inside?: string | null;
+  /** Adding right inside one location ("Add location here"): no picker for where. */
+  here?: boolean;
+  onAdded?: () => void;
+}) {
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
   const [type, setType] = useState<AssetType>("property");
@@ -20,6 +31,7 @@ export function AddLocationForm({ assets, inside }: { assets: Asset[]; inside?: 
     onSuccess: () => {
       setName("");
       queryClient.invalidateQueries({ queryKey: ["assets"] });
+      onAdded?.();
     },
   });
   function submit(event: FormEvent) {
@@ -28,12 +40,17 @@ export function AddLocationForm({ assets, inside }: { assets: Asset[]; inside?: 
   }
   return (
     <form className="inline-form location-add" onSubmit={submit} aria-label={t("Add location")}>
-      <input placeholder={t("New location (e.g. Garage)")} value={name} onChange={(e) => setName(e.target.value)} />
+      <input
+        placeholder={t("New location (e.g. Garage)")}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        autoFocus={here}
+      />
       <select value={type} onChange={(e) => setType(e.target.value as AssetType)} aria-label={t("Type")}>
         <option value="property">{t("Property")}</option>
         <option value="home_system">{t("Home System")}</option>
       </select>
-      {assets.some((a) => a.asset_type === "property" || a.asset_type === "home_system") && (
+      {!here && assets.some((a) => a.asset_type === "property" || a.asset_type === "home_system") && (
         <LocationSelect assets={assets} value={parent} onChange={setParent} />
       )}
       <button type="submit" disabled={create.isPending || !name.trim()}>
