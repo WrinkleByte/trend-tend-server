@@ -10,6 +10,23 @@ import { currentLanguage, loadLanguage } from './i18n/index.ts'
 
 const queryClient = new QueryClient()
 
+// A page opened before the server was updated asks for the old version's
+// files, which are gone (nginx answers 404). Reload once to get the current
+// version. The flag holds the version that already reloaded (this file's
+// hashed name), so each version gets one try and a file missing for another
+// reason can't loop: the error then shows as usual.
+const RELOADED = 'wb-reloaded-for-update'
+const THIS_BUILD = import.meta.url
+function reloadForUpdate(): boolean {
+  if (sessionStorage.getItem(RELOADED) === THIS_BUILD) return false
+  sessionStorage.setItem(RELOADED, THIS_BUILD)
+  window.location.reload()
+  return true
+}
+window.addEventListener('vite:preloadError', (event) => {
+  if (reloadForUpdate()) event.preventDefault()
+})
+
 async function bootstrap() {
   // Screen readers and the browser's own spell-check and hyphenation follow this.
   document.documentElement.lang = currentLanguage()
@@ -40,4 +57,7 @@ async function bootstrap() {
   )
 }
 
-bootstrap()
+bootstrap().catch((error: unknown) => {
+  // Loading the app itself failed: most likely the same stale-version case.
+  if (!reloadForUpdate()) throw error
+})
