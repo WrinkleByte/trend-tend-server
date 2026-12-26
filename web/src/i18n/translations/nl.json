@@ -795,7 +795,7 @@
   "Open Tailscale’s admin page": "Beheerpagina van Tailscale openen",
   "Paste the client ID and secret here. The secret is kept on this server and never shown again.": "Plak hier de client-ID en het geheim. Het geheim blijft op deze server en wordt nooit meer getoond.",
   "Privacy: your sync data travels encrypted end to end between your phones and this server. Tailscale’s coordination service sees only device names, addresses and when they connect. Tailscale’s diagnostic log upload is turned off. Tailscale is a trademark of Tailscale Inc., which isn’t affiliated with WrinkleByte.": "Privacy: je syncgegevens gaan end-to-end versleuteld tussen je telefoons en deze server. De coördinatiedienst van Tailscale ziet alleen apparaatnamen, adressen en wanneer ze verbinding maken. Het uploaden van diagnoselogboeken naar Tailscale staat uit. Tailscale is een handelsmerk van Tailscale Inc., dat niet gelieerd is aan WrinkleByte.",
-  "Ready. On each phone (app 1.10 or later), turn on Settings → Sync & Household → Sync away from home.": "Klaar. Zet op elke telefoon (app 1.10 of nieuwer) Instellingen → Sync & huishouden → Synchroniseren buitenshuis aan.",
+  "Ready. On each phone (app 1.10 or later), turn on Settings → Sync & Household → Sync away from home.": "Klaar. Zet op elke telefoon (app 1.10 of nieuwer) Instellingen → Synchronisatie & huishouden → Synchroniseren buitenshuis aan.",
   "Remove credential": "Referentie verwijderen",
   "Saved. This server makes a one-time key for each phone that turns on Sync away from home.": "Opgeslagen. Deze server maakt een eenmalige sleutel voor elke telefoon die Synchroniseren buitenshuis aanzet.",
   "Sign in to Tailscale": "Inloggen bij Tailscale",

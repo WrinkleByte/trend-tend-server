@@ -795,7 +795,7 @@
   "Open Tailscale’s admin page": "Abrir a página de administração do Tailscale",
   "Paste the client ID and secret here. The secret is kept on this server and never shown again.": "Cole aqui o ID do cliente e o segredo. O segredo fica guardado neste servidor e nunca mais é exibido.",
   "Privacy: your sync data travels encrypted end to end between your phones and this server. Tailscale’s coordination service sees only device names, addresses and when they connect. Tailscale’s diagnostic log upload is turned off. Tailscale is a trademark of Tailscale Inc., which isn’t affiliated with WrinkleByte.": "Privacidade: seus dados de sincronização trafegam com criptografia de ponta a ponta entre seus celulares e este servidor. O serviço de coordenação do Tailscale vê apenas nomes de dispositivos, endereços e quando eles se conectam. O envio de registros de diagnóstico ao Tailscale está desativado. Tailscale é uma marca registrada da Tailscale Inc., que não é afiliada à WrinkleByte.",
-  "Ready. On each phone (app 1.10 or later), turn on Settings → Sync & Household → Sync away from home.": "Pronto. Em cada celular (app 1.10 ou mais recente), ative Ajustes → Sincronização e casa → Sincronizar fora de casa.",
+  "Ready. On each phone (app 1.10 or later), turn on Settings → Sync & Household → Sync away from home.": "Pronto. Em cada celular (app 1.10 ou mais recente), ative Configurações → Sincronização e casa → Sincronizar fora de casa.",
   "Remove credential": "Remover credencial",
   "Saved. This server makes a one-time key for each phone that turns on Sync away from home.": "Salvo. Este servidor cria uma chave de uso único para cada celular que ativar Sincronizar fora de casa.",
   "Sign in to Tailscale": "Entrar no Tailscale",

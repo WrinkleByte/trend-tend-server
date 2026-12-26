@@ -574,7 +574,7 @@ const table: Record<string, string> = {
   "Purchase Price": "Prix d'achat",
   "Purge {email}": "Purger {email}",
   "Purpose": "Motif",
-  "Ready. On each phone (app 1.10 or later), turn on Settings → Sync & Household → Sync away from home.": "Prêt. Sur chaque téléphone (app 1.10 ou ultérieure), activez Réglages → Synchro et foyer → Synchro hors du domicile.",
+  "Ready. On each phone (app 1.10 or later), turn on Settings → Sync & Household → Sync away from home.": "Prêt. Sur chaque téléphone (app 1.10 ou ultérieure), activez Réglages → Synchronisation et foyer → Synchro hors du domicile.",
   "Rear differential capacity": "Contenance du différentiel arrière",
   "Rear differential fluid": "Huile du différentiel arrière",
   "Rear Differential Service": "Entretien du différentiel arrière",
