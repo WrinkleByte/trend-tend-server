@@ -1975,3 +1975,41 @@ ul {
   width: 100%;
   min-height: 44px;
 }
+
+/* Away-from-home access (Vikunja #216): numbered setup steps, a link styled
+   as the primary button, and copyable snippets. */
+.settings-step {
+  margin-top: 20px;
+}
+
+.settings-step h3 {
+  margin-bottom: 6px;
+}
+
+a.button {
+  display: inline-block;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--amber);
+  color: var(--navy-bottom);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a.button:hover {
+  background: #ffb84d;
+}
+
+.code-block {
+  background: var(--bg-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  font-size: 0.9em;
+  user-select: all;
+}
+
+.settings-step + .field-hint {
+  margin-top: 24px;
+}

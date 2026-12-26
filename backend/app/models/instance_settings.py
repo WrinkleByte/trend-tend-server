@@ -42,6 +42,12 @@ class InstanceSettings(Base):
     # unchanged either way. See config.py's public_api_url for the
     # one-time env-var seed on first creation.
     public_api_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Away-from-home access (Vikunja #216): the owner's Tailscale OAuth
+    # credential (scope auth_keys, tag settings.tailscale_phone_tag), used
+    # only to create one-time join keys for this household's phones. Stored
+    # like smtp_password, and never returned by the API.
+    tailscale_oauth_client_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    tailscale_oauth_client_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # Whether anyone who can reach the instance may create their own account
     # and household at POST /auth/register. Defaults True so existing
     # deployments (and a fresh install, which needs *someone* to register to

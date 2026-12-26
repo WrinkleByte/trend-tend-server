@@ -122,6 +122,46 @@ one, keep your `.env` and volumes as they are, then `pull` and
 takes over the same database and attachments. The `trend-tend-api` and
 `trend-tend-web` images are no longer published after 1.0.1.
 
+### Optional: sync away from home (Tailscale)
+
+By default the phones sync only where they can reach your server, usually at
+home. With Docker Compose you can add away-from-home access: phones then sync
+from anywhere, without opening a port on your router or putting the server on
+the internet. It uses your household's own free [Tailscale](https://tailscale.com)
+account, and the mobile apps (1.10 and later) have Tailscale's client built in,
+so nothing is installed or signed in to on the phones.
+
+1. Add `COMPOSE_PROFILES=tailscale` to `.env`, then
+   `docker compose -f docker-compose.prod.yml up -d`. This starts the official
+   `tailscale/tailscale` image next to the server.
+2. In the web app, as the instance admin, open **Settings → Away-from-home
+   access** and follow the two steps: sign the server in to Tailscale, then
+   save an OAuth credential that lets the server make one-time join keys for
+   phones (scope Auth Keys, write; tag `tag:trend-tend-phone`).
+3. On each phone: **Settings → Sync & Household → Sync away from home**.
+
+How it works and what it shares:
+
+- **Traffic:** the add-on forwards port 80 on your tailnet to the server, plain
+  TCP. Phone traffic is encrypted end to end by WireGuard, and the server's API
+  keys still guard every request. It is never published to the internet (no
+  Funnel).
+- **Tailscale sees** device names, addresses and connection times, under its
+  own privacy policy. Diagnostic log upload to Tailscale is off, in the add-on
+  (`TS_NO_LOGS_NO_SUPPORT`) and in the apps.
+- **Join keys** are single-use, expire after an hour, and are tagged, so phones
+  show up in Tailscale's admin page as `tag:trend-tend-phone` devices. Any
+  paired device on this server can ask for one.
+- **Recommended:** limit what phones can reach on your tailnet to this server,
+  in Tailscale's access controls. By default a tailnet lets every device reach
+  every other.
+- **Turning it off:** remove the server and the phones in Tailscale's admin
+  page, delete the credential on the setup page, and drop
+  `COMPOSE_PROFILES=tailscale`.
+
+Tailscale is a trademark of Tailscale Inc., which isn't affiliated with this
+project.
+
 ### Either option
 
 - **TLS:** put a reverse proxy (Caddy, Traefik, a Cloudflare tunnel, ...) in

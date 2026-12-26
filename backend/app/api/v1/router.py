@@ -18,6 +18,7 @@ from app.api.v1 import (
     maintenance_schedules,
     meta,
     sync,
+    tailscale,
     trip_logs,
     users,
 )
@@ -39,3 +40,4 @@ api_router.include_router(api_tokens.router)
 api_router.include_router(sync.router)
 api_router.include_router(meta.router)
 api_router.include_router(users.router)
+api_router.include_router(tailscale.router)

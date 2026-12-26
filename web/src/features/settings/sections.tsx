@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import { AdminHouseholdsSection } from "./AdminHouseholdsSection";
 import { ApiTokensPage } from "./ApiTokensPage";
+import { AwayFromHomeSection } from "./AwayFromHomeSection";
 import { DangerZoneSection } from "./DangerZoneSection";
 import { DisplaySection } from "./DisplaySection";
 import { InstanceSettingsSection } from "./InstanceSettingsSection";
@@ -47,6 +48,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     sections: [
       { id: "email", label: t("Email (SMTP)"), element: <InstanceSettingsSection /> },
       { id: "registration", label: "Sign-ups", element: <RegistrationSection /> },
+      { id: "away-from-home", label: t("Away-from-home access"), element: <AwayFromHomeSection /> },
       { id: "households", label: t("Households"), element: <AdminHouseholdsSection /> },
       { id: "users", label: t("Users"), element: <UserManagementSection /> },
     ],

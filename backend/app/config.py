@@ -68,6 +68,16 @@ class Settings(BaseSettings):
     # set it, same dual-path as SMTP.
     public_api_url: str = ""
 
+    # Away-from-home access (Vikunja #216): path to the LocalAPI socket of the
+    # optional Tailscale add-on container (docker-compose profile "tailscale"),
+    # e.g. /var/run/tailscale/tailscaled.sock. Blank turns the feature off.
+    tailscale_socket: str = ""
+    # The tag every phone's join key carries. Tailscale refuses a key that
+    # asks for only some of an OAuth credential's tags, so the credential the
+    # owner creates holds exactly this one. A credential made with several
+    # tags needs all of them here, separated by commas.
+    tailscale_phone_tag: str = "tag:trend-tend-phone"
+
     storage_backend: Literal["local_disk", "s3"] = "local_disk"
     storage_local_root: str = "./data/attachments"
     storage_s3_bucket: str = ""
