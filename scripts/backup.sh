@@ -47,10 +47,22 @@ echo "[backup] $(date -Is) attachment files"
 dc exec -T server tar -C /data -cf - attachments > "$work/attachments.tar"
 files="$(tar -tf "$work/attachments.tar" | grep -vc '/$' || true)"
 
+# The server's generated keys. SECRETS_KEY decrypts the email password and
+# Tailscale credential kept in the database; without it a restore on a new
+# machine needs both entered again. Absent when every key is set in .env.
+echo "[backup] $(date -Is) server keys"
+if dc exec -T server sh -c 'test -s /data/secrets.env && cat /data/secrets.env' > "$work/secrets.env" 2>/dev/null; then
+    keys_line="secrets.env      kept (server keys; keep this backup private)"
+else
+    rm -f "$work/secrets.env"
+    keys_line="secrets.env      none (keys are set in .env; back that up too)"
+fi
+
 {
     echo "WrinkleByte server backup, $(date -Is)"
     echo "database.dump    $(stat -c %s "$work/database.dump") bytes, $tables tables, sha256 $(sha256sum "$work/database.dump" | cut -d' ' -f1)"
     echo "attachments.tar  $(stat -c %s "$work/attachments.tar") bytes, $files files, sha256 $(sha256sum "$work/attachments.tar" | cut -d' ' -f1)"
+    echo "$keys_line"
 } > "$work/MANIFEST.txt"
 chmod 600 "$work"/*
 

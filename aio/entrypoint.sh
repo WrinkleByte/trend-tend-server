@@ -48,7 +48,7 @@ while IFS='=' read -r key value; do
     [[ -z "${!key:-}" ]] && export "$key=$value"
 done < "$SECRETS"
 
-needed=(APP_DB_PASSWORD JWT_SECRET)
+needed=(APP_DB_PASSWORD JWT_SECRET SECRETS_KEY)
 [[ "$MODE" == builtin ]] && needed=(POSTGRES_PASSWORD "${needed[@]}")
 for key in "${needed[@]}"; do
     if [[ -z "${!key:-}" ]]; then

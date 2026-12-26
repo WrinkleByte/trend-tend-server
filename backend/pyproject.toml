@@ -23,6 +23,9 @@ dependencies = [
     # Away-from-home access (Vikunja #216): the Tailscale add-on's LocalAPI over
     # a unix socket, and Tailscale's API for join keys.
     "httpx>=0.27",
+    # Secrets stored in the database (SMTP password, Tailscale credential) are
+    # encrypted with a key kept outside it (app/core/secret_box.py).
+    "cryptography>=43",
 ]
 
 [project.optional-dependencies]

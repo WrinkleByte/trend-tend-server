@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     dev_mode: bool = False
 
     jwt_secret: str = INSECURE_DEFAULT_JWT_SECRET
+    # Key for the secrets kept in the database (app/core/secret_box.py). The
+    # all-in-one image generates it once into /data/secrets.env. Blank: the
+    # JWT secret is used instead.
+    secrets_key: str = ""
     jwt_algorithm: str = "HS256"
     jwt_access_token_ttl_minutes: int = 15
     jwt_refresh_token_ttl_days: int = 30

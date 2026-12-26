@@ -56,8 +56,9 @@ the instance admin. Point the mobile apps at the same address.
   into password-reset and invite emails and the mobile pairing code. Use your
   HTTPS address if you put a reverse proxy in front.
 - **Everything lives in `/data`**: the database, attachments, and
-  `secrets.env`, which holds the database passwords and the login-signing
-  key, generated on first start. Nothing listens except port 8080.
+  `secrets.env`, which holds the database passwords, the login-signing key
+  and the key that encrypts the secrets kept in the database, generated on
+  first start. Nothing listens except port 8080.
 - **Back up** by stopping the container and archiving the volume, which
   captures all three together:
   ```bash
@@ -178,7 +179,9 @@ project.
 - **Backups (Docker Compose):** your data is the database **and** the
   attachment files (photos, receipts, Library documents), which live in their
   own volume. `scripts/backup.sh /path/to/backups` (run from the folder with
-  your compose file) writes both, checks the dump, and keeps the newest 14; it
+  your compose file) writes both, plus the server's generated keys
+  (`secrets.env`: the email password and Tailscale credential are stored
+  encrypted, and this key decrypts them), checks the dump, and keeps the newest 14; it
   suits a nightly cron job, and its header has an example. Keep the
   destination on a different disk or machine. To restore, stop the server,
   then load the database and the files:
@@ -186,8 +189,11 @@ project.
   docker compose -f docker-compose.prod.yml stop server
   docker compose -f docker-compose.prod.yml exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < BACKUP/database.dump
   docker compose -f docker-compose.prod.yml run --rm -T --no-deps --entrypoint tar server -C /data -xf - < BACKUP/attachments.tar
+  docker compose -f docker-compose.prod.yml run --rm -T --no-deps --entrypoint sh server -c 'cat > /data/secrets.env && chmod 600 /data/secrets.env' < BACKUP/secrets.env
   docker compose -f docker-compose.prod.yml start server
   ```
+  Without `secrets.env` the restore still works; enter the email password and
+  the Tailscale credential again in Settings.
 
 **Releasing (maintainers):** bump the version in `backend/pyproject.toml`,
 `web/package.json` and the `WRINKLEBYTE_VERSION` default in
