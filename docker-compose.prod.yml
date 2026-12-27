@@ -90,6 +90,7 @@ services:
       SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
       SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:-}
       SMTP_FORCE_ENV: ${SMTP_FORCE_ENV:-false}
+      WEB_LOCATIONS: ${WEB_LOCATIONS:-false}
       # Away-from-home access (built in; off until turned on in Settings).
       TAILSCALE_TAGS: ${TAILSCALE_TAGS:-tag:trend-tend}
       TAILSCALE_HOSTNAME: ${TAILSCALE_HOSTNAME:-trend-tend}

@@ -31,6 +31,8 @@ async def test_meta_needs_no_sign_in_and_describes_the_server(client):
         "server_version": APP_VERSION,
         "api_version": API_VERSION,
         "capabilities": list(CAPABILITIES),
+        # WEB_LOCATIONS is off by default (tests/test_locations.py turns it on).
+        "web_features": [],
     }
     assert body["api_version"] == 1
 

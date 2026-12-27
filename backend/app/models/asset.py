@@ -70,6 +70,14 @@ class Asset(SyncedEntityMixin, Base):
     owner_user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=True, index=True
     )
+    # Where this asset is: a property (a house, a shed, a garage), which may itself be
+    # at another property -- locations nest. Null: not at any property. For a property
+    # this is the property it sits inside, mirrored into PropertyDetails.parent_asset_id,
+    # and for a valuable into ValuableDetails.linked_property_asset_id, for apps that
+    # only know those (app/core/locations.py keeps them in step).
+    location_asset_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("assets.id"), nullable=True, index=True
+    )
 
 
 class VehicleDetails(Base):

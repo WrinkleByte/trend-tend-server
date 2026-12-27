@@ -79,6 +79,8 @@ export interface Asset {
   // still see and edit every asset (see the backend's Asset.owner_user_id).
   // null means unassigned, which shows under every filter.
   owner_user_id: string | null;
+  /** The property this asset is at (locations nest). Absent from servers before 1.14. */
+  location_asset_id?: string | null;
   // Which household member last changed this row. Server-set, never sent by
   // a client. null for rows predating the column and for imported rows.
   updated_by_user_id: string | null;
@@ -142,6 +144,8 @@ export interface AssetCreateInput {
   sale_price?: number | null;
   sale_date?: string | null;
   owner_user_id?: string | null;
+  /** The property it is at; null moves it to no location. */
+  location_asset_id?: string | null;
   vehicle_details?: Partial<VehicleDetails> | null;
   equipment_details?: Partial<EquipmentDetails> | null;
   property_details?: Partial<PropertyDetails> | null;

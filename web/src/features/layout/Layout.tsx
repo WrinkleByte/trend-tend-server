@@ -12,10 +12,19 @@ import { logout } from "../../api/client";
 import { LegalNotice } from "../../components/LegalNotice";
 import { Icon } from "../../components/ui/Icon";
 import { t } from "../../i18n/index.ts";
+import { useWebFeatures } from "../../app/webFeatures";
 
-const NAV: NavEntry[] = FEATURES.flatMap((feature) => (feature.nav ? [feature.nav] : []));
-const PRIMARY = NAV.filter((entry) => entry.placement === "primary");
-const ACCOUNT = NAV.filter((entry) => entry.placement === "account");
+/** The menu: every feature's entry, less optional ones the server hasn't turned on. */
+function useNav(): { primary: NavEntry[]; account: NavEntry[] } {
+  const webFeatures = useWebFeatures();
+  const nav = FEATURES.flatMap((feature) =>
+    feature.nav && (!feature.webFeature || webFeatures.includes(feature.webFeature)) ? [feature.nav] : [],
+  );
+  return {
+    primary: nav.filter((entry) => entry.placement === "primary"),
+    account: nav.filter((entry) => entry.placement === "account"),
+  };
+}
 
 function NavItem({ entry }: { entry: NavEntry }) {
   const { pathname } = useLocation();
@@ -48,6 +57,7 @@ export function Layout() {
   setMoneyCurrency(household?.settings?.currency as string | undefined);
   const [showingMore, setShowingMore] = useState(false);
   const location = useLocation();
+  const { primary: PRIMARY, account: ACCOUNT } = useNav();
 
   // Any navigation closes the sheet, including the browser's back button.
   useEffect(() => setShowingMore(false), [location.pathname]);

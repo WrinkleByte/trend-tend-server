@@ -218,11 +218,14 @@ async def _seed_household(db, household_id: uuid.UUID) -> None:
         db.add(row)
         return row
 
-    vehicle = asset("vehicle", photo_attachment_id=photo.id)
-    equipment = asset("equipment")
     house = asset("property")
-    furnace = asset("property")
-    ring = asset("valuable")
+    await db.flush()
+    # Locations: the car is at the house, the furnace is a property inside it, and the
+    # ring lives there (the last two also carry the older fields that mean the same).
+    vehicle = asset("vehicle", photo_attachment_id=photo.id, location_asset_id=house.id)
+    equipment = asset("equipment")
+    furnace = asset("property", location_asset_id=house.id)
+    ring = asset("valuable", location_asset_id=house.id)
     await db.flush()
 
     db.add(_seed(VehicleDetails, next(n), asset_id=vehicle.id))

@@ -13,6 +13,12 @@ from app.api.deps import (
     household_scoped_query,
     verify_owned_reference,
 )
+from app.core.locations import (
+    legacy_location,
+    location_problem,
+    mirror_legacy,
+    resolve_location,
+)
 from app.db.session import get_db
 from app.models.asset import (
     Asset,
@@ -164,8 +170,11 @@ async def create_asset(
     db: AsyncSession = Depends(get_db),
 ) -> AssetResponse:
     await _verify_owner_is_a_member(db, principal, payload.owner_user_id)
+    new_id = uuid.uuid4()
+    location = await _checked_location(db, principal, new_id, None, payload)
     asset = Asset(
-        id=uuid.uuid4(),
+        id=new_id,
+        location_asset_id=location,
         household_id=principal.household_id,
         asset_type=payload.asset_type,
         name=payload.name,
@@ -194,11 +203,34 @@ async def create_asset(
                 db, principal, Asset, payload.valuable_details.linked_property_asset_id, "Linked property"
             )
         db.add(ValuableDetails(asset_id=asset.id, **payload.valuable_details.model_dump()))
+    await db.flush()
+    await mirror_legacy(db, asset)
 
     await db.commit()
     await db.refresh(asset)
     details = await _load_details(db, asset)
     return _to_response(asset, details)
+
+
+async def _checked_location(
+    db: AsyncSession, principal: Principal, asset_id: uuid.UUID, current: uuid.UUID | None, payload
+) -> uuid.UUID | None:
+    """The location this write leaves the asset at (its own field, else an older web
+    app's parent / linked property, else unchanged), after checking it's a property in
+    this household and not the asset itself or inside it."""
+    asset_type = getattr(payload, "asset_type", None)
+    if asset_type is None:
+        asset_type = (await db.execute(select(Asset.asset_type).where(Asset.id == asset_id))).scalar_one()
+    location = resolve_location(
+        current,
+        explicit=("location_asset_id" in payload.model_fields_set, payload.location_asset_id),
+        legacy=legacy_location(asset_type, payload.property_details, payload.valuable_details),
+    )
+    if location is not None and location != current:
+        problem = await location_problem(db, principal.household_id, asset_id, location)
+        if problem is not None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, problem)
+    return location
 
 
 async def _get_owned_asset(db: AsyncSession, principal: Principal, asset_id: uuid.UUID) -> Asset:
@@ -229,6 +261,7 @@ async def update_asset(
 ) -> AssetResponse:
     asset = await _get_owned_asset(db, principal, asset_id)
     await _verify_owner_is_a_member(db, principal, payload.owner_user_id)
+    asset.location_asset_id = await _checked_location(db, principal, asset.id, asset.location_asset_id, payload)
 
     for field in ("name", "notes", "status", "purchase_date", "purchase_cost", "owner_user_id"):
         value = getattr(payload, field)
@@ -277,6 +310,8 @@ async def update_asset(
             ValuableDetails.__table__.delete().where(ValuableDetails.asset_id == asset.id)
         )
         db.add(ValuableDetails(asset_id=asset.id, **payload.valuable_details.model_dump()))
+    await db.flush()
+    await mirror_legacy(db, asset)
 
     await db.commit()
     await db.refresh(asset)

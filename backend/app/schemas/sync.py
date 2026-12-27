@@ -196,6 +196,9 @@ class AssetSyncData(AttributedSyncData):
     # asset to a household member is a normal edit. _apply_change verifies the
     # id names an actual member of the pushing household before storing it.
     owner_user_id: uuid.UUID | None = None
+    # Added in 1.14: the property this asset is at. Like sale_price, written only
+    # when a payload carries the key, so an older app's edit keeps the location.
+    location_asset_id: uuid.UUID | None = None
     vehicle_details: VehicleDetailsSyncData | None = None
     equipment_details: EquipmentDetailsSyncData | None = None
     property_details: PropertyDetailsSyncData | None = None
