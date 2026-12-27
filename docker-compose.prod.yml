@@ -90,17 +90,15 @@ services:
       SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
       SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:-}
       SMTP_FORCE_ENV: ${SMTP_FORCE_ENV:-false}
-      # Away-from-home access: the Tailscale add-on's socket. Harmless when the
-      # add-on is off; the server just finds no socket there.
-      TAILSCALE_SOCKET: /var/run/tailscale/tailscaled.sock
-      TAILSCALE_PHONE_TAG: ${TAILSCALE_PHONE_TAG:-tag:trend-tend-phone}
+      # Away-from-home access (built in; off until turned on in Settings).
+      TAILSCALE_TAGS: ${TAILSCALE_TAGS:-tag:trend-tend}
+      TAILSCALE_HOSTNAME: ${TAILSCALE_HOSTNAME:-trend-tend}
     volumes:
       # Generated secrets (when not set in .env) live here.
       - server_data:/data
       # Same volume name as 1.0.x's backend container, so an upgrade keeps
       # every attachment.
       - attachments_data:/data/attachments
-      - tailscale_socket:/var/run/tailscale
     read_only: true
     tmpfs:
       # nginx pid and buffers, upload spooling, mktemp.
@@ -111,45 +109,7 @@ services:
       postgres:
         condition: service_healthy
 
-  # Optional: away-from-home access through the household's own Tailscale
-  # account (free), so phones can sync from anywhere without opening a port on
-  # the router. Turn it on with COMPOSE_PROFILES=tailscale in .env, then finish
-  # in the web app: Settings > Away-from-home access. Off by default.
-  tailscale:
-    profiles: ["tailscale"]
-    image: ${TAILSCALE_IMAGE:-tailscale/tailscale:stable}
-    hostname: ${TAILSCALE_HOSTNAME:-trend-tend}
-    restart: unless-stopped
-    environment:
-      TS_USERSPACE: "true"
-      TS_STATE_DIR: /var/lib/tailscale
-      TS_SOCKET: /var/run/tailscale/tailscaled.sock
-      TS_SERVE_CONFIG: /config/serve.json
-      # No diagnostic log upload to Tailscale.
-      TS_NO_LOGS_NO_SUPPORT: "true"
-    configs:
-      - source: tailscale_serve
-        target: /config/serve.json
-    volumes:
-      - tailscale_state:/var/lib/tailscale
-      - tailscale_socket:/var/run/tailscale
-    security_opt:
-      - no-new-privileges:true
-    depends_on:
-      - server
-
-configs:
-  # Forwards port 80 on the tailnet to the server, plain TCP: the phones'
-  # traffic is already encrypted end to end by Tailscale, and the server's own
-  # API keys still guard every request. Never published to the internet
-  # (no Funnel).
-  tailscale_serve:
-    content: |
-      {"TCP": {"80": {"TCPForward": "server:8080"}}}
-
 volumes:
   postgres_data:
   attachments_data:
   server_data:
-  tailscale_state:
-  tailscale_socket:

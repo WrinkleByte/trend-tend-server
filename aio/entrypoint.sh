@@ -143,6 +143,79 @@ printf "ALTER ROLE wrinklebyte_app WITH LOGIN PASSWORD :'pw';\n" \
     | psql -q -v ON_ERROR_STOP=1 -v pw="$APP_DB_PASSWORD" -d "$PSQL_URL" >/dev/null \
     || die "could not set the password of the wrinklebyte_app role. The DATABASE_URL user must own the 'wrinklebyte' database and be allowed to manage roles (the default postgres superuser is)."
 
+# --- Away-from-home access (Tailscale) -----------------------------------
+# Built in, and off until the owner turns it on in Settings > Away-from-home
+# access (Vikunja #216); until then Tailscale isn't even started, so a server
+# that never uses it never contacts Tailscale. The API asks for changes with
+# files in this folder and the loop below carries them out:
+#   enabled    run Tailscale
+#   join.key   join the household's tailnet with this one-time key
+#   leave      disconnect and stop. The server's identity is kept, so
+#              turning it back on returns as the same device and name;
+#              removing the device for good is done in Tailscale's admin
+#              page (signing out wouldn't remove it there either).
+# and the loop reports "joined" or "error: ..." in status.
+export TAILSCALE_DIR="${TAILSCALE_DIR:-$DATA/tailscale}"
+mkdir -p "$TAILSCALE_DIR" && chmod 700 "$TAILSCALE_DIR"
+
+tailscale_loop() {
+    set +e
+    local dir="$TAILSCALE_DIR" sock="$TAILSCALE_DIR/tailscaled.sock" pid="" out
+    # Tailscale's own log is long; only shown when asked for.
+    local daemon_log=/dev/null
+    [[ -n "${TAILSCALE_DEBUG:-}" ]] && daemon_log=/dev/stderr
+    ts() { tailscale --socket="$sock" "$@"; }
+    note() { printf '%s\n' "$*" > "$dir/status.tmp" && mv -f "$dir/status.tmp" "$dir/status"; }
+    running() { [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; }
+    start_daemon() {
+        running && return 0
+        rm -f "$sock"
+        # Userspace networking: no VPN device, no root, nothing on the host
+        # changes. No diagnostic logs are sent to Tailscale.
+        tailscaled --tun=userspace-networking --statedir="$dir/state" --socket="$sock" \
+            --port=0 --no-logs-no-support >"$daemon_log" 2>&1 &
+        pid=$!
+        echo "$pid" > "$dir/tailscaled.pid"
+        for _ in $(seq 1 40); do [[ -S "$sock" ]] && return 0; sleep 0.5; done
+        note "error: Tailscale didn't start"
+        return 1
+    }
+    stop_daemon() {
+        if running; then kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; fi
+        pid=""
+        rm -f "$sock" "$dir/tailscaled.pid"
+    }
+    while :; do
+        if [[ -e "$dir/leave" ]]; then
+            stop_daemon
+            rm -f "$dir/enabled" "$dir/join.key" "$dir/leave" "$dir/status"
+            log "away-from-home access is off"
+        elif [[ -e "$dir/enabled" ]]; then
+            if ! start_daemon; then sleep 10; continue; fi
+            if [[ -s "$dir/join.key" ]]; then
+                # Still signed in from before (turned off, then on again):
+                # the key is ignored and the server comes back as itself. A
+                # device removed in Tailscale's admin page joins anew with it.
+                if out="$(ts up --auth-key="file:$dir/join.key" --hostname="${TAILSCALE_HOSTNAME:-trend-tend}" \
+                        --accept-dns=false --timeout=60s 2>&1)" \
+                    && out="$(ts serve --bg --tcp=80 tcp://127.0.0.1:8080 2>&1)"; then
+                    note "joined"
+                    log "away-from-home access: joined the household's Tailscale"
+                else
+                    note "error: ${out##*$'\n'}"
+                    log "away-from-home access: couldn't join: ${out##*$'\n'}"
+                fi
+                rm -f "$dir/join.key"
+            fi
+        else
+            stop_daemon
+        fi
+        sleep 3
+    done
+}
+tailscale_loop &
+tailscale_pid=$!
+
 # --- Run -----------------------------------------------------------------
 # One uvicorn worker on purpose: the login rate limiter is in-process memory
 # (see backend/app/core/rate_limit.py), so several workers would each keep
@@ -159,6 +232,11 @@ shutdown() {
     log "stopping"
     kill -TERM "$nginx_pid" "$api_pid" 2>/dev/null || true
     wait "$nginx_pid" "$api_pid" 2>/dev/null || true
+    # The loop, then the Tailscale it started (its state stays for next time).
+    kill -TERM "$tailscale_pid" 2>/dev/null || true
+    if [[ -s "$TAILSCALE_DIR/tailscaled.pid" ]]; then
+        kill -TERM "$(cat "$TAILSCALE_DIR/tailscaled.pid")" 2>/dev/null || true
+    fi
     if [[ -n "$pg_pid" ]]; then
         # SIGINT = Postgres "fast" shutdown: clean, and quick enough for
         # `docker stop`'s default 10s grace period.

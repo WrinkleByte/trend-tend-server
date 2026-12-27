@@ -2013,3 +2013,56 @@ a.button:hover {
 .settings-step + .field-hint {
   margin-top: 24px;
 }
+
+a.button.secondary {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-h);
+  font-weight: 500;
+}
+
+a.button.secondary:hover {
+  background: var(--bg-alt);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 4px 0 8px;
+}
+
+/* Step 3's "what to choose on Tailscale's form", as a small card. */
+.setup-choices {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 8px 0 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--amber);
+  border-radius: 6px;
+  background: var(--bg-alt);
+}
+
+.setup-choices dt {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.setup-choices dd {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.setup-progress {
+  font-weight: 600;
+}

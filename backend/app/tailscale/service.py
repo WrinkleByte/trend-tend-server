@@ -1,6 +1,19 @@
 # SPDX-FileCopyrightText: 2026 WrinkleByte LLC
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Where the away-from-home setup stands, in the terms the web page shows."""
+"""Away-from-home access: where setup stands, and turning it on and off.
+
+Tailscale runs inside the all-in-one image, started by its start-up script
+(aio/entrypoint.sh) only while the owner has it on. The server never runs
+Tailscale itself; it leaves requests in settings.tailscale_dir:
+
+- ``enabled``: run Tailscale.
+- ``join.key``: join the household's tailnet with this one-time key (made
+  from the owner's credential, so the server is tagged and never expires).
+- ``leave``: disconnect and stop. The server's Tailscale identity is kept,
+  so turning it on again returns as the same device and name.
+
+The script writes ``status`` ("joined", or "error: ...") after each join.
+"""
 
 import os
 import time
@@ -18,50 +31,99 @@ CAPABILITY = "away_from_home_access"
 
 @dataclass
 class SetupStatus:
-    # off: no add-on container configured. unreachable: configured but not
-    # answering. needs_login: the owner hasn't signed in yet. starting.
-    # connected: on the tailnet.
+    # unavailable: this setup has no built-in Tailscale. off: not turned on.
+    # starting: on, joining. error: joining failed (see error). connected.
     state: str
-    auth_url: str | None
+    error: str | None
     tailnet_host: str | None
     tailnet: str | None
     credential_set: bool
-    phone_tag: str
+    tags: str
 
     @property
     def ready(self) -> bool:
         return self.state == "connected" and self.credential_set and bool(self.tailnet_host)
 
 
-def _state(backend_state: str) -> str:
-    if backend_state == "Running":
-        return "connected"
-    if backend_state in ("NeedsLogin", "NeedsMachineAuth", "NoState", "Stopped"):
-        return "needs_login"
-    return "starting"
+def folder() -> str | None:
+    path = get_settings().tailscale_dir
+    return path if path and os.path.isdir(path) else None
+
+
+def _socket(path: str) -> str:
+    return os.path.join(path, "tailscaled.sock")
+
+
+def _read(path: str) -> str:
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def _write_private(path: str, text: str) -> None:
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def request_join(join_key: str) -> None:
+    """Turns it on: the start-up script joins with this key within seconds."""
+    path = folder()
+    if not path:
+        raise RuntimeError("no Tailscale folder")
+    for name in ("leave", "status"):
+        try:
+            os.remove(os.path.join(path, name))
+        except FileNotFoundError:
+            pass
+    _write_private(os.path.join(path, "join.key"), join_key)
+    _write_private(os.path.join(path, "enabled"), "")
+    forget_cached_readiness()
+
+
+def request_leave() -> None:
+    """Turns it off: the start-up script disconnects the server and stops
+    Tailscale. The device stays listed, offline, in Tailscale's admin page."""
+    path = folder()
+    if path and os.path.exists(os.path.join(path, "enabled")):
+        _write_private(os.path.join(path, "leave"), "")
+    forget_cached_readiness()
 
 
 async def setup_status(db: AsyncSession) -> SetupStatus:
     env = get_settings()
     row = await get_or_create_instance_settings(db)
-    credential_set = bool(row.tailscale_oauth_client_id and row.tailscale_oauth_client_secret)
-    base = {"credential_set": credential_set, "phone_tag": env.tailscale_phone_tag}
-    # The compose file always passes the socket path; the add-on being off
-    # just means nothing is there.
-    if not env.tailscale_socket or not os.path.exists(env.tailscale_socket):
-        return SetupStatus(state="off", auth_url=None, tailnet_host=None, tailnet=None, **base)
-    try:
-        node = await localapi.status(env.tailscale_socket)
-    except localapi.LocalApiUnavailable:
-        return SetupStatus(state="unreachable", auth_url=None, tailnet_host=None, tailnet=None, **base)
-    state = _state(node.backend_state)
-    return SetupStatus(
-        state=state,
-        auth_url=node.auth_url or None if state == "needs_login" else None,
-        tailnet_host=node.dns_name.rstrip(".") or None if state == "connected" else None,
-        tailnet=node.tailnet or None,
-        **base,
-    )
+    base = {
+        "credential_set": bool(row.tailscale_oauth_client_id and row.tailscale_oauth_client_secret),
+        "tags": env.tailscale_tags,
+    }
+    path = folder()
+    if not path:
+        return SetupStatus(state="unavailable", error=None, tailnet_host=None, tailnet=None, **base)
+    on = os.path.exists(os.path.join(path, "enabled")) and not os.path.exists(os.path.join(path, "leave"))
+    if not on:
+        return SetupStatus(state="off", error=None, tailnet_host=None, tailnet=None, **base)
+    joining = os.path.exists(os.path.join(path, "join.key"))
+    note = _read(os.path.join(path, "status"))
+    node = None
+    if os.path.exists(_socket(path)):
+        try:
+            node = await localapi.status(_socket(path))
+        except localapi.LocalApiUnavailable:
+            node = None
+    if node and node.backend_state == "Running" and not joining:
+        return SetupStatus(
+            state="connected",
+            error=None,
+            tailnet_host=node.dns_name.rstrip(".") or None,
+            tailnet=node.tailnet or None,
+            **base,
+        )
+    if note.startswith("error:") and not joining:
+        return SetupStatus(state="error", error=note[len("error:") :].strip(), tailnet_host=None, tailnet=None, **base)
+    return SetupStatus(state="starting", error=None, tailnet_host=None, tailnet=None, **base)
 
 
 _ready_cache: tuple[float, bool] = (0.0, False)
@@ -72,8 +134,8 @@ async def is_ready_cached(db: AsyncSession) -> bool:
     """For GET /meta, which anyone can call often: at most one LocalAPI call
     every 30 seconds, and none at all when the feature is off."""
     global _ready_cache
-    socket_path = get_settings().tailscale_socket
-    if not socket_path or not os.path.exists(socket_path):
+    path = folder()
+    if not path or not os.path.exists(os.path.join(path, "enabled")):
         return False
     checked_at, ready = _ready_cache
     if time.monotonic() - checked_at < _READY_TTL_SECONDS:

@@ -24,6 +24,10 @@
 ARG PG_MAJOR=16
 
 
+# Tailscale's programs, for away-from-home access (Vikunja #216). Pinned to a
+# release; only the two static binaries are taken. BSD-3-Clause, see LICENSES.
+FROM tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4 AS tailscale
+
 FROM node:20-slim AS web
 WORKDIR /app
 COPY web/package.json web/package-lock.json ./
@@ -91,6 +95,8 @@ COPY web/nginx.conf /etc/nginx/trend-tend-site.conf
 RUN sed -i 's#proxy_pass http://backend:8000;#proxy_pass http://127.0.0.1:8000;#' /etc/nginx/trend-tend-site.conf \
     && grep -q 'proxy_pass http://127.0.0.1:8000;' /etc/nginx/trend-tend-site.conf
 COPY aio/nginx.conf /etc/nginx/nginx.conf
+COPY --from=tailscale /usr/local/bin/tailscaled /usr/local/bin/tailscale /usr/local/bin/
+COPY aio/tailscale-LICENSE /usr/share/doc/tailscale/LICENSE
 COPY --chmod=755 aio/entrypoint.sh /usr/local/bin/trend-tend-entrypoint
 COPY --chmod=755 aio/reset-password.sh /usr/local/bin/trend-tend-reset-password
 

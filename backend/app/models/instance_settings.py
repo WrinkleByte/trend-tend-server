@@ -45,7 +45,7 @@ class InstanceSettings(Base):
     # one-time env-var seed on first creation.
     public_api_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # Away-from-home access (Vikunja #216): the owner's Tailscale OAuth
-    # credential (scope auth_keys, tag settings.tailscale_phone_tag), used
+    # credential (scope auth_keys, tag settings.tailscale_tags), used
     # only to create one-time join keys for this household's phones. The
     # secret is encrypted at rest, like smtp_password, and never returned by
     # the API.

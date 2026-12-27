@@ -126,39 +126,55 @@ takes over the same database and attachments. The `trend-tend-api` and
 ### Optional: sync away from home (Tailscale)
 
 By default the phones sync only where they can reach your server, usually at
-home. With Docker Compose you can add away-from-home access: phones then sync
-from anywhere, without opening a port on your router or putting the server on
-the internet. It uses your household's own free [Tailscale](https://tailscale.com)
-account, and the mobile apps (1.10 and later) have Tailscale's client built in,
-so nothing is installed or signed in to on the phones.
+home. Away-from-home access lets them sync from anywhere, without opening a
+port on your router or putting the server on the internet. It uses your
+household's own free [Tailscale](https://tailscale.com) account. Tailscale is
+built into the server image and into the mobile apps (1.10 and later), so
+nothing is installed on the server or the phones, and nobody signs in to
+anything on the phones.
 
-1. Add `COMPOSE_PROFILES=tailscale` to `.env`, then
-   `docker compose -f docker-compose.prod.yml up -d`. This starts the official
-   `tailscale/tailscale` image next to the server.
-2. In the web app, as the instance admin, open **Settings → Away-from-home
-   access** and follow the two steps: sign the server in to Tailscale, then
-   save an OAuth credential that lets the server make one-time join keys for
-   phones (scope Auth Keys, write; tag `tag:trend-tend-phone`).
-3. On each phone: **Settings → Sync & Household → Sync away from home**.
+It's off until you turn it on, and until then the server never contacts
+Tailscale. To turn it on, as the instance admin open **Settings →
+Away-from-home access** in the web app. It walks you through three steps,
+with links straight to the right pages:
+
+1. **Create a free Tailscale account** (Google, Apple, Microsoft or GitHub
+   sign-in). One just for Trend & Tend is simplest and safest.
+2. **Paste the access policy** the page shows into Tailscale's Access
+   controls: it defines the `tag:trend-tend` tag, and in a Trend-&-Tend-only
+   account lets phones reach the server's sync port and nothing else.
+3. **Create a credential** (Trust credentials → OAuth, scope Auth Keys write,
+   tag `tag:trend-tend`) and paste its two values into the page.
+
+The server then joins your tailnet by itself, as `trend-tend`, and the page
+says Ready. On each phone: **Settings → Sync & Household → Sync away from
+home**.
 
 How it works and what it shares:
 
-- **Traffic:** the add-on forwards port 80 on your tailnet to the server, plain
-  TCP. Phone traffic is encrypted end to end by WireGuard, and the server's API
+- **Traffic:** port 80 on your tailnet is forwarded to the server, plain TCP.
+  Phone traffic is encrypted end to end by WireGuard, and the server's API
   keys still guard every request. It is never published to the internet (no
-  Funnel).
+  Funnel). Tailscale runs unprivileged in userspace, with no VPN device and
+  no change to the host.
 - **Tailscale sees** device names, addresses and connection times, under its
-  own privacy policy. Diagnostic log upload to Tailscale is off, in the add-on
-  (`TS_NO_LOGS_NO_SUPPORT`) and in the apps.
-- **Join keys** are single-use, expire after an hour, and are tagged, so phones
-  show up in Tailscale's admin page as `tag:trend-tend-phone` devices. Any
-  paired device on this server can ask for one.
-- **Recommended:** limit what phones can reach on your tailnet to this server,
-  in Tailscale's access controls. By default a tailnet lets every device reach
-  every other.
-- **Turning it off:** remove the server and the phones in Tailscale's admin
-  page, delete the credential on the setup page, and drop
-  `COMPOSE_PROFILES=tailscale`.
+  own privacy policy. Diagnostic log upload to Tailscale is off, on the server
+  (`--no-logs-no-support`) and in the apps.
+- **Keys:** the server and each phone join with a single-use key, tagged
+  `tag:trend-tend`, that expires after an hour. Tagged devices don't expire,
+  so nothing needs renewing. Any paired device on this server can ask for a
+  phone key.
+- **The credential** is stored encrypted (see Backups) and can only make
+  keys; it can't read or change anything else in your Tailscale account.
+- **Turning it off:** **Turn off** on the same page disconnects the server
+  from Tailscale, stops it contacting Tailscale, and forgets the credential.
+  Turning it back on brings the server back under the same name, so phones
+  already set up keep working. Devices stay listed, offline, in Tailscale's
+  admin page (Machines) until you remove them there, including phones that
+  turned the switch off or uninstalled the app.
+- **Options** (`.env`): `TAILSCALE_HOSTNAME` (default `trend-tend`), and
+  `TAILSCALE_TAGS` if your credential has other tags than `tag:trend-tend`
+  (list all of them). `TAILSCALE_DEBUG=1` shows Tailscale's own log.
 
 Tailscale is a trademark of Tailscale Inc., which isn't affiliated with this
 project.

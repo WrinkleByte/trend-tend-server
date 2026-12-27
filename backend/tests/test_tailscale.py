@@ -1,6 +1,6 @@
 """Away-from-home access through Tailscale (Vikunja #216): the setup endpoints,
 join keys for phones, and the capability GET /meta lists once it's ready. The
-add-on's LocalAPI and Tailscale's API are faked."""
+image's Tailscale folder, its LocalAPI and Tailscale's API are faked."""
 
 import pytest
 
@@ -18,26 +18,36 @@ async def _register(client, email, household):
 
 
 @pytest.fixture
-def node(monkeypatch, tmp_path):
-    """A fake add-on: set .state to change what tailscaled reports."""
+def ts_dir(monkeypatch, tmp_path):
+    """The all-in-one image's Tailscale folder, with a fake tailscaled: set
+    .state to change what it reports, and call .joined() to play the image's
+    start-up script finishing a join."""
+
+    folder = tmp_path / "tailscale"
+    folder.mkdir()
 
     class Node:
         state = "NeedsLogin"
-        auth_url = "https://login.tailscale.com/a/abc123"
+        path = folder
+
+        def joined(self, state="Running"):
+            (folder / "join.key").unlink(missing_ok=True)
+            (folder / "tailscaled.sock").write_text("")
+            (folder / "status").write_text("joined\n")
+            self.state = state
+            service.forget_cached_readiness()
 
     n = Node()
 
     async def fake_status(path):
         return localapi.NodeStatus(
             backend_state=n.state,
-            auth_url=n.auth_url,
+            auth_url="",
             dns_name="trend-tend.tail1234.ts.net." if n.state == "Running" else "",
             tailnet="household.example",
         )
 
-    sock = tmp_path / "tailscaled.sock"
-    sock.write_text("")
-    monkeypatch.setattr(get_settings(), "tailscale_socket", str(sock))
+    monkeypatch.setattr(get_settings(), "tailscale_dir", str(folder))
     monkeypatch.setattr(localapi, "status", fake_status)
     service.forget_cached_readiness()
     yield n
@@ -51,10 +61,12 @@ def tailscale_api(monkeypatch):
     async def fake_check(cid, secret, tag):
         calls["check"].append((cid, tag))
         if secret != "good-secret":
-            raise keys.CredentialRejected("requested tags [tag:trend-tend-phone] are invalid or not permitted")
+            raise keys.CredentialRejected("requested tags [tag:trend-tend] are invalid or not permitted")
 
     async def fake_mint(cid, secret, tag, description="Trend and Tend phone"):
-        calls["mint"].append((cid, tag))
+        if secret != "good-secret":
+            raise keys.CredentialRejected("requested tags [tag:trend-tend] are invalid or not permitted")
+        calls["mint"].append((cid, tag, description))
         return keys.JoinKey(key=f"tskey-auth-{len(calls['mint'])}", key_id="k1", expires="2026-12-26T18:00:00Z")
 
     monkeypatch.setattr(keys, "check", fake_check)
@@ -62,60 +74,83 @@ def tailscale_api(monkeypatch):
     return calls
 
 
-async def test_status_says_off_when_the_add_on_isnt_configured(client):
+async def _turn_on(client, admin, ts_dir):
+    r = await client.put("/api/v1/tailscale/credential", headers=admin, json={"client_id": "cid", "client_secret": "good-secret"})
+    assert r.status_code == 200, r.text
+    ts_dir.joined()
+    return r
+
+
+async def test_unavailable_without_the_built_in_tailscale(client, tailscale_api):
     admin = await _register(client, "admin@example.com", "Home")
     r = await client.get("/api/v1/tailscale/status", headers=admin)
     assert r.status_code == 200
-    assert r.json()["state"] == "off" and r.json()["ready"] is False
+    assert r.json()["state"] == "unavailable" and r.json()["ready"] is False
+    r = await client.put("/api/v1/tailscale/credential", headers=admin, json={"client_id": "cid", "client_secret": "good-secret"})
+    assert r.status_code == 409 and "server image" in r.json()["detail"]
+    assert tailscale_api["mint"] == []
 
 
-async def test_setup_is_for_the_instance_admin_only(client, node):
+async def test_setup_is_for_the_instance_admin_only(client, ts_dir):
     await _register(client, "admin@example.com", "Home")
     other = await _register(client, "bob@example.com", "Other")
     assert (await client.get("/api/v1/tailscale/status", headers=other)).status_code == 403
     r = await client.put("/api/v1/tailscale/credential", headers=other, json={"client_id": "a", "client_secret": "b"})
     assert r.status_code == 403
+    assert (await client.delete("/api/v1/tailscale/credential", headers=other)).status_code == 403
 
 
-async def test_the_admin_signs_in_saves_a_credential_and_phones_get_keys(client, node, tailscale_api):
+async def test_off_until_turned_on_and_no_tailscale_traffic(client, ts_dir, tailscale_api):
     admin = await _register(client, "admin@example.com", "Home")
-
     r = await client.get("/api/v1/tailscale/status", headers=admin)
-    assert r.json()["state"] == "needs_login"
-    assert r.json()["auth_url"] == "https://login.tailscale.com/a/abc123"
+    assert r.json()["state"] == "off"
+    assert service.CAPABILITY not in (await client.get("/api/v1/meta")).json()["capabilities"]
+    assert not (ts_dir.path / "enabled").exists()
+    assert tailscale_api["mint"] == []
 
-    node.state = "Running"
-    r = await client.get("/api/v1/tailscale/status", headers=admin)
-    body = r.json()
-    assert body["state"] == "connected"
-    assert body["tailnet_host"] == "trend-tend.tail1234.ts.net"
-    assert body["credential_set"] is False and body["ready"] is False
 
-    # Not ready yet: no credential.
-    assert (await client.post("/api/v1/tailscale/join-key", headers=admin)).status_code == 409
-
+async def test_saving_the_credential_joins_the_server_and_phones_get_keys(client, ts_dir, tailscale_api):
+    admin = await _register(client, "admin@example.com", "Home")
     r = await client.put("/api/v1/tailscale/credential", headers=admin, json={"client_id": "cid", "client_secret": "good-secret"})
-    assert r.status_code == 200 and r.json()["ready"] is True
-    assert tailscale_api["check"] == [("cid", "tag:trend-tend-phone")]
+    assert r.status_code == 200
+    assert r.json()["state"] == "starting" and r.json()["ready"] is False
     assert "good-secret" not in r.text
+    # The server's own key, tagged, handed to the start-up script privately.
+    assert tailscale_api["mint"] == [("cid", "tag:trend-tend", "Trend and Tend server")]
+    key_file = ts_dir.path / "join.key"
+    assert key_file.read_text() == "tskey-auth-1"
+    assert key_file.stat().st_mode & 0o777 == 0o600
+    assert (ts_dir.path / "enabled").exists()
+
+    ts_dir.joined()
+    body = (await client.get("/api/v1/tailscale/status", headers=admin)).json()
+    assert body["state"] == "connected" and body["ready"] is True
+    assert body["tailnet_host"] == "trend-tend.tail1234.ts.net"
 
     r = await client.post("/api/v1/tailscale/join-key", headers=admin)
     assert r.status_code == 200
     assert r.json() == {
-        "auth_key": "tskey-auth-1",
+        "auth_key": "tskey-auth-2",
         "tailnet_host": "trend-tend.tail1234.ts.net",
         "port": 80,
         "expires": "2026-12-26T18:00:00Z",
     }
-
-    meta = (await client.get("/api/v1/meta")).json()
-    assert service.CAPABILITY in meta["capabilities"]
+    assert service.CAPABILITY in (await client.get("/api/v1/meta")).json()["capabilities"]
 
 
-async def test_a_paired_phone_gets_a_key_with_its_api_key(client, node, tailscale_api):
+async def test_a_new_credential_while_connected_is_only_checked(client, ts_dir, tailscale_api):
     admin = await _register(client, "admin@example.com", "Home")
-    node.state = "Running"
-    await client.put("/api/v1/tailscale/credential", headers=admin, json={"client_id": "cid", "client_secret": "good-secret"})
+    await _turn_on(client, admin, ts_dir)
+    r = await client.put("/api/v1/tailscale/credential", headers=admin, json={"client_id": "cid2", "client_secret": "good-secret"})
+    assert r.status_code == 200 and r.json()["state"] == "connected"
+    assert tailscale_api["check"] == [("cid2", "tag:trend-tend")]
+    assert len(tailscale_api["mint"]) == 1
+    assert not (ts_dir.path / "join.key").exists()
+
+
+async def test_a_paired_phone_gets_a_key_with_its_api_key(client, ts_dir, tailscale_api):
+    admin = await _register(client, "admin@example.com", "Home")
+    await _turn_on(client, admin, ts_dir)
     created = await client.post("/api/v1/api-tokens", headers=admin, json={"name": "Phone"})
     assert created.status_code in (200, 201), created.text
     token = created.json().get("token") or created.json().get("raw_token")
@@ -123,53 +158,61 @@ async def test_a_paired_phone_gets_a_key_with_its_api_key(client, node, tailscal
     assert r.status_code == 200 and r.json()["auth_key"].startswith("tskey-auth-")
 
 
-async def test_a_rejected_credential_is_not_saved_and_says_why(client, node, tailscale_api):
+async def test_a_rejected_credential_is_not_saved_and_says_why(client, ts_dir, tailscale_api):
     admin = await _register(client, "admin@example.com", "Home")
     r = await client.put("/api/v1/tailscale/credential", headers=admin, json={"client_id": "cid", "client_secret": "wrong"})
     assert r.status_code == 400
     assert "invalid or not permitted" in r.json()["detail"]
-    assert (await client.get("/api/v1/tailscale/status", headers=admin)).json()["credential_set"] is False
+    body = (await client.get("/api/v1/tailscale/status", headers=admin)).json()
+    assert body["credential_set"] is False and body["state"] == "off"
+    assert not (ts_dir.path / "enabled").exists()
 
 
-async def test_removing_the_credential_stops_keys_and_the_capability(client, node, tailscale_api):
+async def test_a_failed_join_is_reported(client, ts_dir, tailscale_api):
     admin = await _register(client, "admin@example.com", "Home")
-    node.state = "Running"
     await client.put("/api/v1/tailscale/credential", headers=admin, json={"client_id": "cid", "client_secret": "good-secret"})
+    (ts_dir.path / "join.key").unlink()
+    (ts_dir.path / "status").write_text("error: backend error: invalid key: unable to validate API key\n")
+    body = (await client.get("/api/v1/tailscale/status", headers=admin)).json()
+    assert body["state"] == "error"
+    assert body["error"] == "backend error: invalid key: unable to validate API key"
+    # Saving the credential again starts a fresh join.
+    await client.put("/api/v1/tailscale/credential", headers=admin, json={"client_id": "cid", "client_secret": "good-secret"})
+    assert (ts_dir.path / "join.key").exists() and not (ts_dir.path / "status").exists()
+
+
+async def test_turning_off_signs_out_and_stops_keys(client, ts_dir, tailscale_api):
+    admin = await _register(client, "admin@example.com", "Home")
+    await _turn_on(client, admin, ts_dir)
     r = await client.delete("/api/v1/tailscale/credential", headers=admin)
-    assert r.json()["credential_set"] is False
+    assert r.json()["credential_set"] is False and r.json()["state"] == "off"
+    assert (ts_dir.path / "leave").exists()
     assert (await client.post("/api/v1/tailscale/join-key", headers=admin)).status_code == 409
     assert service.CAPABILITY not in (await client.get("/api/v1/meta")).json()["capabilities"]
 
 
-async def test_no_socket_means_off(client, monkeypatch):
+async def test_an_unanswering_tailscale_reads_as_starting(client, ts_dir, tailscale_api, monkeypatch):
     admin = await _register(client, "admin@example.com", "Home")
-    monkeypatch.setattr(get_settings(), "tailscale_socket", "/nonexistent/tailscaled.sock")
-    service.forget_cached_readiness()
-    assert (await client.get("/api/v1/tailscale/status", headers=admin)).json()["state"] == "off"
+    await _turn_on(client, admin, ts_dir)
 
+    async def dead(path):
+        raise localapi.LocalApiUnavailable("no answer")
 
-async def test_an_unreachable_add_on_is_reported_not_crashed(client, monkeypatch, tmp_path):
-    admin = await _register(client, "admin@example.com", "Home")
-    dead = tmp_path / "tailscaled.sock"
-    dead.write_text("not a socket")
-    monkeypatch.setattr(get_settings(), "tailscale_socket", str(dead))
+    monkeypatch.setattr(localapi, "status", dead)
     service.forget_cached_readiness()
-    r = await client.get("/api/v1/tailscale/status", headers=admin)
-    assert r.json()["state"] == "unreachable"
+    assert (await client.get("/api/v1/tailscale/status", headers=admin)).json()["state"] == "starting"
     assert (await client.get("/api/v1/meta")).status_code == 200
-    service.forget_cached_readiness()
 
 
-async def test_join_keys_are_rate_limited(client, node, tailscale_api):
+async def test_join_keys_are_rate_limited(client, ts_dir, tailscale_api):
     admin = await _register(client, "admin@example.com", "Home")
-    node.state = "Running"
-    await client.put("/api/v1/tailscale/credential", headers=admin, json={"client_id": "cid", "client_secret": "good-secret"})
+    await _turn_on(client, admin, ts_dir)
     codes = [(await client.post("/api/v1/tailscale/join-key", headers=admin)).status_code for _ in range(11)]
     assert codes[:10] == [200] * 10 and codes[10] == 429
 
 
 def test_several_tags_can_be_given_with_commas():
-    assert keys._tags("tag:trend-tend-phone") == ["tag:trend-tend-phone"]
+    assert keys._tags("tag:trend-tend") == ["tag:trend-tend"]
     assert keys._tags("tag:a, tag:b,") == ["tag:a", "tag:b"]
 
 

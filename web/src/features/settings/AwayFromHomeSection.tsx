@@ -5,22 +5,20 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getTailscaleStatus,
-  removeTailscaleCredential,
   saveTailscaleCredential,
+  turnOffTailscale,
   type TailscaleStatus,
 } from "../../api/tailscale";
 import { StatusMessage } from "../../components/StatusMessage";
 import { t } from "../../i18n/index.ts";
-import { phoneTags, tagOwnersSnippet } from "../../lib/tailscale";
-
-const ADMIN = "https://login.tailscale.com/admin";
+import { TAILSCALE_PAGES, tagOwnersSnippet, tailscaleTags, trendTendPolicy } from "../../lib/tailscale";
 
 /**
- * Away-from-home access (Vikunja #216): a guided setup that connects this
- * server to the household's own Tailscale network and saves the credential
- * that makes one-time join keys, so the phones' built-in Tailscale can sync
- * from anywhere. Instance admins only; renders null on a 403 like the other
- * Server sections.
+ * Away-from-home access (Vikunja #216). Tailscale is built into the server and
+ * the apps; this walks the owner through the only part that happens on
+ * Tailscale's side (an account, the access policy, a credential), then the
+ * server joins the household's tailnet by itself. Instance admins only;
+ * renders null on a 403 like the other Server sections.
  */
 export function AwayFromHomeSection() {
   const queryClient = useQueryClient();
@@ -28,22 +26,11 @@ export function AwayFromHomeSection() {
     queryKey: ["tailscale-status"],
     queryFn: getTailscaleStatus,
     retry: false,
-    // While the owner signs in on Tailscale's page, notice when it's done.
-    refetchInterval: (q) => (q.state.data && q.state.data.state !== "connected" && q.state.data.state !== "off" ? 3000 : false),
+    // While the server joins, notice when it's done.
+    refetchInterval: (q) => (q.state.data?.state === "starting" ? 2000 : false),
   });
-  const [clientId, setClientId] = useState("");
-  const [secret, setSecret] = useState("");
-
-  const save = useMutation({
-    mutationFn: () => saveTailscaleCredential(clientId, secret),
-    onSuccess: (s) => {
-      queryClient.setQueryData(["tailscale-status"], s);
-      setClientId("");
-      setSecret("");
-    },
-  });
-  const remove = useMutation({
-    mutationFn: removeTailscaleCredential,
+  const turnOff = useMutation({
+    mutationFn: turnOffTailscale,
     onSuccess: (s) => queryClient.setQueryData(["tailscale-status"], s),
   });
 
@@ -54,130 +41,170 @@ export function AwayFromHomeSection() {
       <span className="panel-eyebrow">{t("Instance admin")}</span>
       <h2>{t("Away-from-home access")}</h2>
       <p>
-        {t("Lets your household’s phones sync from anywhere, not only at home, without opening a port on your router. It uses your own free Tailscale account: the phones have Tailscale built in, so nobody installs or signs in to anything on them.")}
+        {t("Lets your household’s phones sync from anywhere, not only at home, without opening a port on your router. It uses your own free Tailscale account. Tailscale is built into this server and into the apps, so there’s nothing to install, and nobody signs in to anything on the phones.")}
       </p>
-      {status.ready && (
-        <StatusMessage variant="success">
-          {t("Ready. On each phone (app 1.10 or later), turn on Settings → Sync & Household → Sync away from home.")}
+      {status.state === "unavailable" ? (
+        <StatusMessage>
+          {t("This setup doesn’t include Tailscale. Run the Trend & Tend server image (trend-tend-server) to use away-from-home access.")}
         </StatusMessage>
-      )}
-      <AddOnStep status={status} />
-      {status.state === "connected" && (
-        <section className="settings-step">
-          <h3>{t("2. Let this server add phones")}</h3>
-          {status.credential_set ? (
-            <>
-              <p>{t("Saved. This server makes a one-time key for each phone that turns on Sync away from home.")}</p>
-              <button type="button" className="secondary" disabled={remove.isPending} onClick={() => remove.mutate()}>
-                {t("Remove credential")}
-              </button>
-            </>
-          ) : (
-            <CredentialForm
-              tag={status.phone_tag}
-              clientId={clientId}
-              secret={secret}
-              setClientId={setClientId}
-              setSecret={setSecret}
-              pending={save.isPending}
-              onSave={() => save.mutate()}
-            />
-          )}
-          {save.isError && <StatusMessage>{(save.error as Error).message}</StatusMessage>}
-        </section>
+      ) : status.ready ? (
+        <Connected status={status} pending={turnOff.isPending} onTurnOff={() => turnOff.mutate()} />
+      ) : status.state === "starting" ? (
+        <p role="status" className="setup-progress">
+          {t("Connecting this server to your Tailscale… This takes a few seconds.")}
+        </p>
+      ) : (
+        <Walkthrough status={status} />
       )}
       <p className="field-hint">
-        {t("Privacy: your sync data travels encrypted end to end between your phones and this server. Tailscale’s coordination service sees only device names, addresses and when they connect. Tailscale’s diagnostic log upload is turned off. Tailscale is a trademark of Tailscale Inc., which isn’t affiliated with WrinkleByte.")}
+        {t("Privacy: your sync data travels encrypted end to end between your phones and this server. Tailscale’s coordination service sees only device names, addresses and when they connect. Tailscale’s diagnostic log upload is turned off. Until you turn this on, the server doesn’t contact Tailscale at all. Tailscale is a trademark of Tailscale Inc., which isn’t affiliated with WrinkleByte.")}
       </p>
     </section>
   );
 }
 
-function AddOnStep({ status }: { status: TailscaleStatus }) {
-  if (status.state === "off") {
-    return (
-      <section className="settings-step">
-        <h3>{t("1. Turn on the Tailscale add-on")}</h3>
-        <p>{t("Add this line to the .env file next to docker-compose.yml, then run docker compose up -d:")}</p>
-        <pre className="code-block">COMPOSE_PROFILES=tailscale</pre>
-      </section>
-    );
-  }
-  if (status.state === "unreachable") {
-    return (
-      <section className="settings-step">
-        <h3>{t("1. Turn on the Tailscale add-on")}</h3>
-        <StatusMessage>{t("The Tailscale add-on isn’t answering. Check it with docker compose logs tailscale.")}</StatusMessage>
-      </section>
-    );
-  }
-  if (status.state === "connected") {
-    return (
-      <section className="settings-step">
-        <h3>{t("1. Sign this server in to Tailscale")}</h3>
-        <p>{t("Connected as {host}.", { host: status.tailnet_host ?? "" })}</p>
-      </section>
-    );
-  }
+function Connected({ status, pending, onTurnOff }: { status: TailscaleStatus; pending: boolean; onTurnOff: () => void }) {
   return (
-    <section className="settings-step">
-      <h3>{t("1. Sign this server in to Tailscale")}</h3>
-      {status.auth_url ? (
-        <>
-          <p>{t("Sign in with any Google, Apple, Microsoft or GitHub account; a free Tailscale account is enough. This page moves on by itself once you’re done.")}</p>
-          <a className="button" href={status.auth_url} target="_blank" rel="noreferrer">
-            {t("Sign in to Tailscale")}
-          </a>
-        </>
-      ) : (
-        <p>{t("Waiting for Tailscale… If no sign-in link appears, restart the add-on with docker compose restart tailscale.")}</p>
-      )}
-    </section>
+    <>
+      <StatusMessage variant="success">
+        {t("Ready. This server is on your Tailscale as {host}. On each phone (app 1.10 or later), turn on Settings → Sync & Household → Sync Away from Home.", {
+          host: status.tailnet_host ?? "",
+        })}
+      </StatusMessage>
+      <p>
+        <a href={TAILSCALE_PAGES.machines} target="_blank" rel="noreferrer">
+          {t("See your devices on Tailscale")}
+        </a>
+      </p>
+      <button
+        type="button"
+        className="secondary"
+        disabled={pending}
+        onClick={() => {
+          if (window.confirm(t("Turn off away-from-home access? This server disconnects from your Tailscale, and phones sync only at home again until you turn it back on. It stays listed, offline, in Tailscale’s admin page until you remove it there."))) onTurnOff();
+        }}
+      >
+        {t("Turn off")}
+      </button>
+    </>
   );
 }
 
-function CredentialForm(props: {
-  tag: string;
-  clientId: string;
-  secret: string;
-  setClientId: (v: string) => void;
-  setSecret: (v: string) => void;
-  pending: boolean;
-  onSave: () => void;
-}) {
+function Walkthrough({ status }: { status: TailscaleStatus }) {
+  const queryClient = useQueryClient();
+  const [onlyTrendTend, setOnlyTrendTend] = useState(true);
+  const [clientId, setClientId] = useState("");
+  const [secret, setSecret] = useState("");
+  const save = useMutation({
+    mutationFn: () => saveTailscaleCredential(clientId, secret),
+    onSuccess: (s) => {
+      queryClient.setQueryData(["tailscale-status"], s);
+      setClientId("");
+      setSecret("");
+    },
+  });
+  const tags = tailscaleTags(status.tags);
+  const policy = onlyTrendTend ? trendTendPolicy(status.tags) : tagOwnersSnippet(status.tags);
+
   return (
     <>
-      <ol>
-        <li>
-          {t("In Tailscale’s admin page, open Access controls and add this to the policy file, then save:")}
-          <pre className="code-block">{tagOwnersSnippet(props.tag)}</pre>
-        </li>
-        <li>
-          {t("Open Settings → Trust credentials → Credential → OAuth. Give Auth Keys “Write”, select only the tag {tag}, and generate the credential.", { tag: phoneTags(props.tag).join(", ") })}
-        </li>
-        <li>{t("Paste the client ID and secret here. The secret is kept on this server and never shown again.")}</li>
-      </ol>
-      <a href={ADMIN} target="_blank" rel="noreferrer">
-        {t("Open Tailscale’s admin page")}
-      </a>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          props.onSave();
-        }}
-      >
-        <label>
-          {t("Client ID")}
-          <input value={props.clientId} onChange={(e) => props.setClientId(e.target.value)} autoComplete="off" required />
-        </label>
-        <label>
-          {t("Client secret")}
-          <input type="password" value={props.secret} onChange={(e) => props.setSecret(e.target.value)} autoComplete="off" required />
-        </label>
-        <button type="submit" disabled={props.pending}>
-          {props.pending ? t("Checking with Tailscale…") : t("Save")}
-        </button>
-      </form>
+      {status.state === "error" && (
+        <StatusMessage>
+          {t("This server couldn’t join your Tailscale: {reason}. Check the steps below and connect again.", { reason: status.error ?? "" })}
+        </StatusMessage>
+      )}
+      <p>{t("Three steps on Tailscale’s website, about five minutes. Each button opens the right page in a new tab.")}</p>
+
+      <section className="settings-step">
+        <h3>{t("1. Create a free Tailscale account")}</h3>
+        <p>{t("Sign up with a Google, Apple, Microsoft or GitHub account. An account just for Trend & Tend is simplest and safest; an account you already use works too.")}</p>
+        <a className="button" href={TAILSCALE_PAGES.signUp} target="_blank" rel="noreferrer">
+          {t("Create a Tailscale account")}
+        </a>
+      </section>
+
+      <section className="settings-step">
+        <h3>{t("2. Set who can reach what")}</h3>
+        <div className="choice-row" role="radiogroup">
+          <label className="check-label">
+            <input type="radio" name="tailscale-account" checked={onlyTrendTend} onChange={() => setOnlyTrendTend(true)} />
+            {t("This Tailscale account is just for Trend & Tend")}
+          </label>
+          <label className="check-label">
+            <input type="radio" name="tailscale-account" checked={!onlyTrendTend} onChange={() => setOnlyTrendTend(false)} />
+            {t("I use it for other things too")}
+          </label>
+        </div>
+        <p>
+          {onlyTrendTend
+            ? t("Open Access controls, select everything in the editor, replace it with this, and click Save. Phones can then reach this server’s sync service and nothing else.")
+            : t("Open Access controls and paste this on a new line right after the first “{”, then click Save. If your policy already has a “tagOwners” section, add the tag inside it instead.")}
+        </p>
+        <pre className="code-block">{policy}</pre>
+        <div className="button-row">
+          <CopyButton text={policy} />
+          <a className="button secondary" href={TAILSCALE_PAGES.accessControls} target="_blank" rel="noreferrer">
+            {t("Open Access controls")}
+          </a>
+        </div>
+      </section>
+
+      <section className="settings-step">
+        <h3>{t("3. Create a credential for this server")}</h3>
+        <p>{t("Open Trust credentials, click Credential, and choose:")}</p>
+        <dl className="setup-choices">
+          <dt>{t("Type")}</dt>
+          <dd>OAuth</dd>
+          <dt>{t("Scopes")}</dt>
+          <dd>{t("Auth Keys: Write (nothing else)")}</dd>
+          <dt>{t("Tags")}</dt>
+          <dd>{tags.join(", ")}</dd>
+        </dl>
+        <p>{t("Then Generate credential, and copy the client ID and the client secret into the boxes below. Tailscale shows the secret only once.")}</p>
+        <a className="button secondary" href={TAILSCALE_PAGES.trustCredentials} target="_blank" rel="noreferrer">
+          {t("Open Trust credentials")}
+        </a>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            save.mutate();
+          }}
+        >
+          <label>
+            {t("Client ID")}
+            <input value={clientId} onChange={(e) => setClientId(e.target.value)} autoComplete="off" required />
+          </label>
+          <label>
+            {t("Client secret")}
+            <input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="off" required />
+          </label>
+          <p className="field-hint">{t("The secret is stored encrypted on this server and never shown again. It can only add devices to your Tailscale.")}</p>
+          <button type="submit" disabled={save.isPending}>
+            {save.isPending ? t("Checking with Tailscale…") : t("Connect")}
+          </button>
+        </form>
+        {save.isError && <StatusMessage>{(save.error as Error).message}</StatusMessage>}
+      </section>
     </>
+  );
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 2000);
+        } catch {
+          // Clipboard blocked (plain-HTTP page): the text is selectable above.
+        }
+      }}
+    >
+      {copied ? t("Copied") : t("Copy")}
+    </button>
   );
 }
