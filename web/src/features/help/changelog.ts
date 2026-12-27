@@ -17,6 +17,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    version: "1.15.0",
+    date: "2026-12-27",
+    summary:
+      "Sync away from home: phones sync from anywhere through your household's own free Tailscale account, built into the server with a guided setup. Locations for properties and what's at each one, stored secrets encrypted, and the web app reloads itself after an update.",
+  },
+  {
     version: "1.13.1",
     date: "2026-12-23",
     summary:
