@@ -135,16 +135,24 @@ anything on the phones.
 
 It's off until you turn it on, and until then the server never contacts
 Tailscale. To turn it on, as the instance admin open **Settings →
-Away-from-home access** in the web app. It walks you through three steps,
-with links straight to the right pages:
+Away-from-home access** in the web app, choose **Automatic** or **Manual**,
+and follow the steps, with links straight to the right pages:
 
 1. **Create a free Tailscale account** (Google, Apple, Microsoft or GitHub
-   sign-in). One just for Trend & Tend is simplest and safest.
-2. **Paste the access policy** the page shows into Tailscale's Access
-   controls: it defines the `tag:trend-tend` tag, and in a Trend-&-Tend-only
-   account lets phones reach the server's sync port and nothing else.
-3. **Create a credential** (Trust credentials → OAuth, scope Auth Keys write,
-   tag `tag:trend-tend`) and paste its two values into the page.
+   sign-in). One just for Trend & Tend is simplest and safest; one you already
+   use works too.
+2. **Automatic:** create an API access token in Tailscale's admin page
+   (Settings → Keys → Generate access token, 1 day is enough) and paste it
+   into the page. The server uses it once to add the `tag:trend-tend` tag to
+   your access policy (only that entry; your comments and other rules stay),
+   or, if you say the account is just for Trend & Tend, to replace the policy
+   with one that lets phones reach the sync port and nothing else. Then it
+   creates its credential. The token is never stored; revoke it afterwards if
+   you like.
+3. **Manual**, if you'd rather not hand over an access token: paste the access
+   policy the page shows into Tailscale's Access controls, then create a
+   credential (Trust credentials → OAuth, scope Auth Keys write, tag
+   `tag:trend-tend`) and paste its two values into the page.
 
 The server then joins your tailnet by itself, as `trend-tend`, and the page
 says Ready. On each phone: **Settings → Sync & Household → Sync away from

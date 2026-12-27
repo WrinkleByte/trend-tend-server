@@ -5,8 +5,10 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   getTailscaleStatus,
+  quickSetupTailscale,
   saveTailscaleCredential,
   turnOffTailscale,
+  type QuickSetupResult,
   type TailscaleStatus,
 } from "../../api/tailscale";
 import { StatusMessage } from "../../components/StatusMessage";
@@ -63,14 +65,19 @@ export function AwayFromHomeSection() {
   );
 }
 
+const QUICK_RESULT = ["tailscale-quick-result"];
+
 function Connected({ status, pending, onTurnOff }: { status: TailscaleStatus; pending: boolean; onTurnOff: () => void }) {
+  const quick = useQueryClient().getQueryData<QuickSetupResult["policy_change"]>(QUICK_RESULT);
   return (
     <>
+      {quick && <StatusMessage variant="success">{quickSummary(quick)}</StatusMessage>}
       <StatusMessage variant="success">
         {t("Ready. This server is on your Tailscale as {host}. On each phone (app 1.10 or later), turn on Settings → Sync & Household → Sync Away from Home.", {
           host: status.tailnet_host ?? "",
         })}
       </StatusMessage>
+      <p className="field-hint">{t("Each phone gets its own one-time key from this server, so the first time has to be at home: tap Sync Now once (the switch appears after the phone has synced with this server), then turn the switch on. From then on it syncs from anywhere. A phone that used a different Tailscale account before: turn the switch off and on again, at home.")}</p>
       <p>
         <a href={TAILSCALE_PAGES.machines} target="_blank" rel="noreferrer">
           {t("See your devices on Tailscale")}
@@ -90,7 +97,109 @@ function Connected({ status, pending, onTurnOff }: { status: TailscaleStatus; pe
   );
 }
 
+function quickSummary(change: QuickSetupResult["policy_change"]): string {
+  if (change === "replaced") return t("Done: your access policy was replaced with the Trend & Tend one, and a credential for this server was created. You can revoke the access token in Keys now.");
+  if (change === "added") return t("Done: Trend & Tend’s tag was added to your access policy, and a credential for this server was created. You can revoke the access token in Keys now.");
+  return t("Done: your access policy already had Trend & Tend’s tag, and a credential for this server was created. You can revoke the access token in Keys now.");
+}
+
 function Walkthrough({ status }: { status: TailscaleStatus }) {
+  const [mode, setMode] = useState<"automatic" | "manual">("automatic");
+  return (
+    <>
+      {status.state === "error" && (
+        <StatusMessage>
+          {t("This server couldn’t join your Tailscale: {reason}. Check the steps below and connect again.", { reason: status.error ?? "" })}
+        </StatusMessage>
+      )}
+      <p>{t("Choose how to set it up. Each button opens the right page on Tailscale’s website in a new tab.")}</p>
+      <div className="setup-modes" role="radiogroup">
+        <label className={mode === "automatic" ? "setup-mode selected" : "setup-mode"}>
+          <input type="radio" name="tailscale-setup-mode" checked={mode === "automatic"} onChange={() => setMode("automatic")} />
+          <strong>{t("Automatic (recommended)")}</strong>
+          <span>{t("Paste one access token and this server does the rest. About a minute.")}</span>
+        </label>
+        <label className={mode === "manual" ? "setup-mode selected" : "setup-mode"}>
+          <input type="radio" name="tailscale-setup-mode" checked={mode === "manual"} onChange={() => setMode("manual")} />
+          <strong>{t("Manual")}</strong>
+          <span>{t("Create the access policy and credential yourself, if you’d rather not give this server an access token, even briefly.")}</span>
+        </label>
+      </div>
+
+      <section className="settings-step">
+        <h3>{t("1. Create a free Tailscale account")}</h3>
+        <p>{t("Sign up with a Google, Apple, Microsoft or GitHub account. An account just for Trend & Tend is simplest and safest; an account you already use works too.")}</p>
+        <a className="button" href={TAILSCALE_PAGES.signUp} target="_blank" rel="noreferrer">
+          {t("Create a Tailscale account")}
+        </a>
+      </section>
+
+      {mode === "automatic" ? <AutomaticSteps /> : <ManualSteps status={status} />}
+    </>
+  );
+}
+
+function AutomaticSteps() {
+  const queryClient = useQueryClient();
+  const [onlyTrendTend, setOnlyTrendTend] = useState(true);
+  const [token, setToken] = useState("");
+  const run = useMutation({
+    mutationFn: () => quickSetupTailscale(token, onlyTrendTend),
+    onSuccess: (s) => {
+      setToken("");
+      queryClient.setQueryData(QUICK_RESULT, s.policy_change);
+      queryClient.setQueryData(["tailscale-status"], s);
+    },
+  });
+  return (
+    <>
+      <section className="settings-step">
+        <h3>{t("2. Create an access token")}</h3>
+        <p>{t("Open Keys. Under “API access tokens”, click Generate access token, set it to expire after 1 day, and click Generate. Copy the token, which starts with “tskey-api-”: Tailscale shows it only once. Not “Generate auth key”: an auth key can only add one device, so it can’t set this up.")}</p>
+        <a className="button secondary" href={TAILSCALE_PAGES.keys} target="_blank" rel="noreferrer">
+          {t("Open Keys")}
+        </a>
+      </section>
+
+      <section className="settings-step">
+        <h3>{t("3. Let this server finish")}</h3>
+        <div className="choice-row" role="radiogroup">
+          <label className="check-label">
+            <input type="radio" name="tailscale-quick-account" checked={onlyTrendTend} onChange={() => setOnlyTrendTend(true)} />
+            {t("This Tailscale account is just for Trend & Tend")}
+          </label>
+          <label className="check-label">
+            <input type="radio" name="tailscale-quick-account" checked={!onlyTrendTend} onChange={() => setOnlyTrendTend(false)} />
+            {t("I use it for other things too")}
+          </label>
+        </div>
+        <p>
+          {onlyTrendTend
+            ? t("This server replaces your access policy so phones can reach its sync service and nothing else.")
+            : t("This server only adds Trend & Tend’s tag to your access policy. Nothing else in it changes.")}
+        </p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            run.mutate();
+          }}
+        >
+          <label>
+            {t("Access token")}
+            <input type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" required />
+          </label>
+          <p className="field-hint">{t("Used once to set things up, then forgotten: it isn’t stored. You can revoke it in Keys afterwards.")}</p>
+          <button type="submit" disabled={run.isPending}>
+            {run.isPending ? t("Setting up…") : t("Set up")}
+          </button>
+        </form>
+        {run.isError && <StatusMessage>{(run.error as Error).message}</StatusMessage>}
+      </section>
+    </>
+  );
+}
+
+function ManualSteps({ status }: { status: TailscaleStatus }) {
   const queryClient = useQueryClient();
   const [onlyTrendTend, setOnlyTrendTend] = useState(true);
   const [clientId, setClientId] = useState("");
@@ -108,21 +217,6 @@ function Walkthrough({ status }: { status: TailscaleStatus }) {
 
   return (
     <>
-      {status.state === "error" && (
-        <StatusMessage>
-          {t("This server couldn’t join your Tailscale: {reason}. Check the steps below and connect again.", { reason: status.error ?? "" })}
-        </StatusMessage>
-      )}
-      <p>{t("Three steps on Tailscale’s website, about five minutes. Each button opens the right page in a new tab.")}</p>
-
-      <section className="settings-step">
-        <h3>{t("1. Create a free Tailscale account")}</h3>
-        <p>{t("Sign up with a Google, Apple, Microsoft or GitHub account. An account just for Trend & Tend is simplest and safest; an account you already use works too.")}</p>
-        <a className="button" href={TAILSCALE_PAGES.signUp} target="_blank" rel="noreferrer">
-          {t("Create a Tailscale account")}
-        </a>
-      </section>
-
       <section className="settings-step">
         <h3>{t("2. Set who can reach what")}</h3>
         <div className="choice-row" role="radiogroup">

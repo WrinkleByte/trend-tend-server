@@ -32,4 +32,5 @@ export const TAILSCALE_PAGES = {
   accessControls: "https://login.tailscale.com/admin/acls/file",
   trustCredentials: "https://login.tailscale.com/admin/settings/trust-credentials",
   machines: "https://login.tailscale.com/admin/machines",
+  keys: "https://login.tailscale.com/admin/settings/keys",
 };

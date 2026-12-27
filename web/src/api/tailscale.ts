@@ -28,3 +28,13 @@ export function saveTailscaleCredential(client_id: string, client_secret: string
 export function turnOffTailscale(): Promise<TailscaleStatus> {
   return apiFetch("/tailscale/credential", { method: "DELETE" });
 }
+
+/** Automatic setup's answer: the status, and what it did to the policy. */
+export interface QuickSetupResult extends TailscaleStatus {
+  policy_change: "unchanged" | "added" | "replaced";
+}
+
+/** Automatic setup: one Tailscale access token, used once and not stored. */
+export function quickSetupTailscale(access_token: string, only_trend_tend: boolean): Promise<QuickSetupResult> {
+  return apiFetch("/tailscale/quick-setup", { method: "POST", body: JSON.stringify({ access_token, only_trend_tend }) });
+}

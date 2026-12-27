@@ -2211,6 +2211,40 @@ a.button.secondary:hover {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+/* Away-from-home setup: Automatic or Manual, as two cards. */
+.setup-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  margin: 8px 0 4px;
+}
+
+.setup-mode {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  align-items: start;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.setup-mode input {
+  grid-row: span 2;
+  margin-top: 3px;
+}
+
+.setup-mode span {
+  font-size: 0.92em;
+  color: var(--text);
+}
+
+.setup-mode.selected {
+  border-color: var(--amber);
+  background: var(--bg-alt);
+}
+
 .setup-progress {
   font-weight: 600;
 }
