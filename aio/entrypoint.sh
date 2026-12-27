@@ -207,9 +207,12 @@ tailscale_loop() {
                 fi
                 rm -f "$dir/join.key"
             fi
-            # Set the forward each time Tailscale (re)starts signed in: state
-            # brought over from elsewhere may carry a different one.
+            # Set the name and the forward each time Tailscale (re)starts
+            # signed in: state brought over from elsewhere (the old Compose
+            # add-on took its name from the container's) may carry others,
+            # and phones find the server by this name.
             if [[ -z "$served" ]] && ts status --json 2>/dev/null | grep -q '"BackendState": *"Running"'; then
+                ts set --hostname="${TAILSCALE_HOSTNAME:-trend-tend}" >/dev/null 2>&1
                 ts serve reset >/dev/null 2>&1
                 if ts serve --bg --tcp=80 tcp://127.0.0.1:8080 >/dev/null 2>&1; then served=1; fi
             fi
