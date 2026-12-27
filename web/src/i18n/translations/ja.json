@@ -814,5 +814,8 @@
  "The secret is stored encrypted on this server and never shown again. It can only add devices to your Tailscale.": "シークレットはこのサーバーに暗号化して保存され、二度と表示されません。Tailscale にデバイスを追加することしかできません。",
  "Connect": "接続",
  "Copied": "コピーしました",
- "Copy": "コピー"
+ "Copy": "コピー",
+ "Sync away from home": "外出先から同期",
+ "Phones can sync with this server from anywhere, through your household’s own Tailscale account, with nothing to install on them. Set it up once in {setup}, then on each phone (app 1.10 or later) turn on Settings → Sync & Household → Sync Away from Home, at home the first time. A phone that turns the switch off, or uninstalls the app, stays listed (offline) in your Tailscale admin page until you remove it there.": "スマートフォンは、世帯の Tailscale アカウントを通じて、どこからでもこのサーバーと同期できます。スマートフォンに何かをインストールする必要はありません。{setup} で一度設定し、各スマートフォン（アプリ 1.10 以降）で 設定 → 同期と世帯 →「外出先から同期」をオンにしてください（初回は自宅で）。スイッチをオフにしたり、アプリをアンインストールしたりしたスマートフォンは、Tailscale の管理ページから削除するまで（オフラインとして）一覧に残ります。",
+ "Settings → Away-from-home access": "設定 → 外出先からのアクセス"
 }

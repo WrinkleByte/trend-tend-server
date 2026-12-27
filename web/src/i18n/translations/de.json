@@ -814,5 +814,8 @@
  "The secret is stored encrypted on this server and never shown again. It can only add devices to your Tailscale.": "Das Geheimnis wird verschlüsselt auf diesem Server gespeichert und nie wieder angezeigt. Damit lassen sich nur Geräte zu Ihrem Tailscale hinzufügen.",
  "Connect": "Verbinden",
  "Copied": "Kopiert",
- "Copy": "Kopieren"
+ "Copy": "Kopieren",
+ "Sync away from home": "Sync von unterwegs",
+ "Phones can sync with this server from anywhere, through your household’s own Tailscale account, with nothing to install on them. Set it up once in {setup}, then on each phone (app 1.10 or later) turn on Settings → Sync & Household → Sync Away from Home, at home the first time. A phone that turns the switch off, or uninstalls the app, stays listed (offline) in your Tailscale admin page until you remove it there.": "Telefone können von überall mit diesem Server synchronisieren, über das eigene Tailscale-Konto Ihres Haushalts, ohne dass auf ihnen etwas installiert werden muss. Richten Sie es einmal unter {setup} ein und schalten Sie dann auf jedem Telefon (App 1.10 oder neuer) unter Einstellungen → Sync & Haushalt „Sync von unterwegs“ ein, beim ersten Mal zu Hause. Ein Telefon, das den Schalter ausschaltet oder die App deinstalliert, bleibt (offline) in der Admin-Seite von Tailscale aufgeführt, bis Sie es dort entfernen.",
+ "Settings → Away-from-home access": "Einstellungen → Zugriff von unterwegs"
 }

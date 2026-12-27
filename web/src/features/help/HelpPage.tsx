@@ -47,6 +47,15 @@ export function HelpPage() {
       </section>
 
       <section className="panel">
+        <h2>{t("Sync away from home")}</h2>
+        <p>
+          {tr("Phones can sync with this server from anywhere, through your household’s own Tailscale account, with nothing to install on them. Set it up once in {setup}, then on each phone (app 1.10 or later) turn on Settings → Sync & Household → Sync Away from Home, at home the first time. A phone that turns the switch off, or uninstalls the app, stays listed (offline) in your Tailscale admin page until you remove it there.", {
+            setup: <Link to="/settings/away-from-home">{t("Settings → Away-from-home access")}</Link>,
+          })}
+        </p>
+      </section>
+
+      <section className="panel">
         <h2>{t("Help")}</h2>
         <ul className="help-links">
           <li>
