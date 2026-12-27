@@ -17,6 +17,12 @@ export interface Release {
  */
 export const CHANGELOG: Release[] = [
   {
+    version: "1.15.1",
+    date: "2026-12-27",
+    summary:
+      "Away-from-home setup is now automatic: paste one Tailscale access token and the server sets up its access and credential itself (the manual steps are still there), and the Ready page explains what to do on each phone.",
+  },
+  {
     version: "1.15.0",
     date: "2026-12-27",
     summary:
