@@ -23,3 +23,10 @@ SPDX-License-Identifier = "LicenseRef-StoreBadge"
 path = "web/src/assets/badges/google-play-badge.png"
 SPDX-FileCopyrightText = "Google LLC"
 SPDX-License-Identifier = "LicenseRef-StoreBadge"
+
+# Tailscale's license, shipped in the server image next to the tailscaled and
+# tailscale programs copied from Tailscale's own image (aio/Dockerfile).
+[[annotations]]
+path = "aio/tailscale-LICENSE"
+SPDX-FileCopyrightText = "2020 Tailscale Inc & contributors"
+SPDX-License-Identifier = "BSD-3-Clause"

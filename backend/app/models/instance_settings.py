@@ -8,6 +8,7 @@ from sqlalchemy import Boolean, DateTime, Integer, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.secret_box import EncryptedString
 from app.db.base import Base
 from app.models.mixins import utcnow
 
@@ -27,7 +28,8 @@ class InstanceSettings(Base):
     smtp_host: Mapped[str | None] = mapped_column(String(255), nullable=True)
     smtp_port: Mapped[int | None] = mapped_column(Integer, nullable=True)
     smtp_username: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    smtp_password: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Encrypted at rest (app/core/secret_box.py).
+    smtp_password: Mapped[str | None] = mapped_column(EncryptedString, nullable=True)
     smtp_use_tls: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     smtp_from_address: Mapped[str | None] = mapped_column(String(320), nullable=True)
     # The backend API's own externally-reachable base URL (e.g.
@@ -42,6 +44,13 @@ class InstanceSettings(Base):
     # unchanged either way. See config.py's public_api_url for the
     # one-time env-var seed on first creation.
     public_api_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Away-from-home access (Vikunja #216): the owner's Tailscale OAuth
+    # credential (scope auth_keys, tag settings.tailscale_tags), used
+    # only to create one-time join keys for this household's phones. The
+    # secret is encrypted at rest, like smtp_password, and never returned by
+    # the API.
+    tailscale_oauth_client_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    tailscale_oauth_client_secret: Mapped[str | None] = mapped_column(EncryptedString, nullable=True)
     # Whether anyone who can reach the instance may create their own account
     # and household at POST /auth/register. Defaults True so existing
     # deployments (and a fresh install, which needs *someone* to register to

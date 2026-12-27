@@ -32,8 +32,9 @@
 #     API on the same origin; Postgres is reachable only on the internal
 #     Compose network. The mobile apps pair against that same URL.
 #   * Secrets: POSTGRES_PASSWORD must be set (Compose refuses to start
-#     without it). APP_DB_PASSWORD and JWT_SECRET may be set in .env; if
-#     not, the server generates them once and keeps them in server_data.
+#     without it). APP_DB_PASSWORD, JWT_SECRET and SECRETS_KEY may be set in
+#     .env; if not, the server generates them once and keeps them in
+#     server_data.
 #   * Non-root (after fixing volume ownership at start), read-only root
 #     filesystem, no new privileges.
 #
@@ -77,6 +78,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://wrinklebyte:${POSTGRES_PASSWORD}@postgres:5432/wrinklebyte
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:-}
       JWT_SECRET: ${JWT_SECRET:-}
+      SECRETS_KEY: ${SECRETS_KEY:-}
       # DEV_MODE deliberately absent.
       FRONTEND_URL: ${FRONTEND_URL:?set FRONTEND_URL in .env}
       PUBLIC_API_URL: ${PUBLIC_API_URL:-}
@@ -89,6 +91,9 @@ services:
       SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:-}
       SMTP_FORCE_ENV: ${SMTP_FORCE_ENV:-false}
       WEB_LOCATIONS: ${WEB_LOCATIONS:-false}
+      # Away-from-home access (built in; off until turned on in Settings).
+      TAILSCALE_TAGS: ${TAILSCALE_TAGS:-tag:trend-tend}
+      TAILSCALE_HOSTNAME: ${TAILSCALE_HOSTNAME:-trend-tend}
     volumes:
       # Generated secrets (when not set in .env) live here.
       - server_data:/data

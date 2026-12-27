@@ -56,8 +56,9 @@ the instance admin. Point the mobile apps at the same address.
   into password-reset and invite emails and the mobile pairing code. Use your
   HTTPS address if you put a reverse proxy in front.
 - **Everything lives in `/data`**: the database, attachments, and
-  `secrets.env`, which holds the database passwords and the login-signing
-  key, generated on first start. Nothing listens except port 8080.
+  `secrets.env`, which holds the database passwords, the login-signing key
+  and the key that encrypts the secrets kept in the database, generated on
+  first start. Nothing listens except port 8080.
 - **Back up** by stopping the container and archiving the volume, which
   captures all three together:
   ```bash
@@ -122,6 +123,62 @@ one, keep your `.env` and volumes as they are, then `pull` and
 takes over the same database and attachments. The `trend-tend-api` and
 `trend-tend-web` images are no longer published after 1.0.1.
 
+### Optional: sync away from home (Tailscale)
+
+By default the phones sync only where they can reach your server, usually at
+home. Away-from-home access lets them sync from anywhere, without opening a
+port on your router or putting the server on the internet. It uses your
+household's own free [Tailscale](https://tailscale.com) account. Tailscale is
+built into the server image and into the mobile apps (1.10 and later), so
+nothing is installed on the server or the phones, and nobody signs in to
+anything on the phones.
+
+It's off until you turn it on, and until then the server never contacts
+Tailscale. To turn it on, as the instance admin open **Settings →
+Away-from-home access** in the web app. It walks you through three steps,
+with links straight to the right pages:
+
+1. **Create a free Tailscale account** (Google, Apple, Microsoft or GitHub
+   sign-in). One just for Trend & Tend is simplest and safest.
+2. **Paste the access policy** the page shows into Tailscale's Access
+   controls: it defines the `tag:trend-tend` tag, and in a Trend-&-Tend-only
+   account lets phones reach the server's sync port and nothing else.
+3. **Create a credential** (Trust credentials → OAuth, scope Auth Keys write,
+   tag `tag:trend-tend`) and paste its two values into the page.
+
+The server then joins your tailnet by itself, as `trend-tend`, and the page
+says Ready. On each phone: **Settings → Sync & Household → Sync away from
+home**.
+
+How it works and what it shares:
+
+- **Traffic:** port 80 on your tailnet is forwarded to the server, plain TCP.
+  Phone traffic is encrypted end to end by WireGuard, and the server's API
+  keys still guard every request. It is never published to the internet (no
+  Funnel). Tailscale runs unprivileged in userspace, with no VPN device and
+  no change to the host.
+- **Tailscale sees** device names, addresses and connection times, under its
+  own privacy policy. Diagnostic log upload to Tailscale is off, on the server
+  (`--no-logs-no-support`) and in the apps.
+- **Keys:** the server and each phone join with a single-use key, tagged
+  `tag:trend-tend`, that expires after an hour. Tagged devices don't expire,
+  so nothing needs renewing. Any paired device on this server can ask for a
+  phone key.
+- **The credential** is stored encrypted (see Backups) and can only make
+  keys; it can't read or change anything else in your Tailscale account.
+- **Turning it off:** **Turn off** on the same page disconnects the server
+  from Tailscale, stops it contacting Tailscale, and forgets the credential.
+  Turning it back on brings the server back under the same name, so phones
+  already set up keep working. Devices stay listed, offline, in Tailscale's
+  admin page (Machines) until you remove them there, including phones that
+  turned the switch off or uninstalled the app.
+- **Options** (`.env`): `TAILSCALE_HOSTNAME` (default `trend-tend`), and
+  `TAILSCALE_TAGS` if your credential has other tags than `tag:trend-tend`
+  (list all of them). `TAILSCALE_DEBUG=1` shows Tailscale's own log.
+
+Tailscale is a trademark of Tailscale Inc., which isn't affiliated with this
+project.
+
 ### Either option
 
 - **TLS:** put a reverse proxy (Caddy, Traefik, a Cloudflare tunnel, ...) in
@@ -138,7 +195,9 @@ takes over the same database and attachments. The `trend-tend-api` and
 - **Backups (Docker Compose):** your data is the database **and** the
   attachment files (photos, receipts, Library documents), which live in their
   own volume. `scripts/backup.sh /path/to/backups` (run from the folder with
-  your compose file) writes both, checks the dump, and keeps the newest 14; it
+  your compose file) writes both, plus the server's generated keys
+  (`secrets.env`: the email password and Tailscale credential are stored
+  encrypted, and this key decrypts them), checks the dump, and keeps the newest 14; it
   suits a nightly cron job, and its header has an example. Keep the
   destination on a different disk or machine. To restore, stop the server,
   then load the database and the files:
@@ -146,8 +205,11 @@ takes over the same database and attachments. The `trend-tend-api` and
   docker compose -f docker-compose.prod.yml stop server
   docker compose -f docker-compose.prod.yml exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < BACKUP/database.dump
   docker compose -f docker-compose.prod.yml run --rm -T --no-deps --entrypoint tar server -C /data -xf - < BACKUP/attachments.tar
+  docker compose -f docker-compose.prod.yml run --rm -T --no-deps --entrypoint sh server -c 'cat > /data/secrets.env && chmod 600 /data/secrets.env' < BACKUP/secrets.env
   docker compose -f docker-compose.prod.yml start server
   ```
+  Without `secrets.env` the restore still works; enter the email password and
+  the Tailscale credential again in Settings.
 
 **Releasing (maintainers):** bump the version in `backend/pyproject.toml`,
 `web/package.json` and the `WRINKLEBYTE_VERSION` default in
