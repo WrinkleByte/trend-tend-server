@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 WrinkleByte LLC
+# SPDX-License-Identifier: AGPL-3.0-only
 """Away-from-home access through Tailscale (Vikunja #216): the setup endpoints,
 join keys for phones, and the capability GET /meta lists once it's ready. The
 image's Tailscale folder, its LocalAPI and Tailscale's API are faked."""
