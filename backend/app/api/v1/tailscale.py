@@ -15,7 +15,7 @@ from app.config import get_settings
 from app.core.instance_settings import get_or_create_instance_settings
 from app.core.rate_limit import RateLimiter
 from app.db.session import get_db
-from app.tailscale import keys, service
+from app.tailscale import keys, quick_setup, service
 
 router = APIRouter(prefix="/tailscale", tags=["tailscale"])
 
@@ -104,6 +104,52 @@ async def save_credential(
         service.request_join(server_key.key)
     service.forget_cached_readiness()
     return _response(await service.setup_status(db))
+
+
+class QuickSetupRequest(BaseModel):
+    # A Tailscale API access token, used once and never stored.
+    access_token: str = Field(min_length=1, max_length=500)
+    # True: the Tailscale account is only for Trend & Tend, so its policy is
+    # replaced with one that also limits phones to the sync port. False: only
+    # Trend & Tend's tag is added to the existing policy.
+    only_trend_tend: bool = False
+
+
+class QuickSetupResponse(SetupStatusResponse):
+    # What setup did to the access policy: unchanged, added or replaced.
+    policy_change: str
+
+
+_quick_setup_limiter = RateLimiter(times=10, seconds=3600)
+
+
+@router.post("/quick-setup", response_model=QuickSetupResponse, dependencies=[Depends(_quick_setup_limiter)])
+async def quick_setup_with_token(
+    payload: QuickSetupRequest,
+    principal: Principal = Depends(require_instance_admin),
+    db: AsyncSession = Depends(get_db),
+) -> QuickSetupResponse:
+    """Automatic setup: with one short-lived API access token, defines Trend
+    & Tend's tag in the household's Tailscale policy, creates the credential
+    the server keeps, and turns away-from-home access on. The token is used
+    for those calls only, and never stored or logged."""
+    if not service.folder():
+        raise HTTPException(status.HTTP_409_CONFLICT, UNAVAILABLE)
+    tags = keys._tags(get_settings().tailscale_tags)
+    try:
+        result = await quick_setup.run(payload.access_token, tags, payload.only_trend_tend)
+        cred = result.credential
+        server_key = await keys.mint(cred.client_id, cred.client_secret, ",".join(tags), description="Trend and Tend server")
+    except (quick_setup.SetupRejected, keys.CredentialRejected) as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
+    row = await get_or_create_instance_settings(db)
+    row.tailscale_oauth_client_id = cred.client_id
+    row.tailscale_oauth_client_secret = cred.client_secret
+    await db.commit()
+    service.request_join(server_key.key)
+    service.forget_cached_readiness()
+    current = _response(await service.setup_status(db))
+    return QuickSetupResponse(**current.model_dump(), policy_change=result.policy)
 
 
 @router.delete("/credential", response_model=SetupStatusResponse)
