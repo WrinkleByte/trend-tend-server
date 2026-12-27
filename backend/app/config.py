@@ -42,6 +42,13 @@ class Settings(BaseSettings):
     # the safe state is the default, and the unsafe one takes an explicit act.
     dev_mode: bool = False
 
+    # Shows Locations (properties nested inside properties, and where each asset
+    # is) in the web app: WEB_LOCATIONS=true. Off by default, since it's aimed at
+    # property management more than a typical household. Only the web app's
+    # pages follow it: the server always stores and syncs locations, which the
+    # phone apps offer with Premium.
+    web_locations: bool = False
+
     jwt_secret: str = INSECURE_DEFAULT_JWT_SECRET
     jwt_algorithm: str = "HS256"
     jwt_access_token_ttl_minutes: int = 15

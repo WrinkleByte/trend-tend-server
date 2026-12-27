@@ -34,4 +34,7 @@ export interface FeatureModule {
   id: string;
   routes: FeatureRoute[];
   nav?: NavEntry;
+  /** Only in the menu when the server turned this optional page on (its
+   * web_features, see app/webFeatures.ts). */
+  webFeature?: string;
 }

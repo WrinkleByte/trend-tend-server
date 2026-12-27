@@ -84,6 +84,7 @@ _REMAPPED = {
     "schedule_id",
     "last_completed_record_id",
     "photo_attachment_id",
+    "location_asset_id",
 }
 
 
@@ -420,6 +421,23 @@ async def restore_backup(
                 )
             )
     await db.flush()
+
+    # Where each asset is. Set once every asset exists (a shed can be listed before the
+    # house it's at), with a plain UPDATE that keeps the backup's updated_at. A backup
+    # from before locations has only a property's parent or a valuable's linked
+    # property, which mean the same thing.
+    for row in assets:
+        old_location = row.get("location_asset_id")
+        if "location_asset_id" not in row:
+            details = row.get("property_details") or row.get("valuable_details") or {}
+            old_location = details.get("parent_asset_id") or details.get("linked_property_asset_id")
+        location = remap(asset_ids, old_location)
+        if location is not None:
+            await db.execute(
+                update(Asset)
+                .where(Asset.id == asset_ids[row["id"]])
+                .values(location_asset_id=location, updated_at=_parse_datetime(row["updated_at"]))
+            )
 
     # 4. Custom service types.
     for row in categories:

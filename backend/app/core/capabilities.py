@@ -46,4 +46,8 @@ CAPABILITIES: tuple[str, ...] = (
     # PATCH /attachments/{id} changes it. False keeps a file on the server only:
     # phones neither list nor download it.
     "attachment_sync_choice",
+    # 1.14.0: assets carry location_asset_id, the property they're at; properties nest
+    # through it. Kept in step with property_details.parent_asset_id and
+    # valuable_details.linked_property_asset_id for apps that only know those.
+    "asset_locations",
 )
