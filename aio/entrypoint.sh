@@ -160,7 +160,7 @@ mkdir -p "$TAILSCALE_DIR" && chmod 700 "$TAILSCALE_DIR"
 
 tailscale_loop() {
     set +e
-    local dir="$TAILSCALE_DIR" sock="$TAILSCALE_DIR/tailscaled.sock" pid="" out
+    local dir="$TAILSCALE_DIR" sock="$TAILSCALE_DIR/tailscaled.sock" pid="" out served=""
     # Tailscale's own log is long; only shown when asked for.
     local daemon_log=/dev/null
     [[ -n "${TAILSCALE_DEBUG:-}" ]] && daemon_log=/dev/stderr
@@ -183,6 +183,7 @@ tailscale_loop() {
     stop_daemon() {
         if running; then kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; fi
         pid=""
+        served=""
         rm -f "$sock" "$dir/tailscaled.pid"
     }
     while :; do
@@ -197,8 +198,7 @@ tailscale_loop() {
                 # the key is ignored and the server comes back as itself. A
                 # device removed in Tailscale's admin page joins anew with it.
                 if out="$(ts up --auth-key="file:$dir/join.key" --hostname="${TAILSCALE_HOSTNAME:-trend-tend}" \
-                        --accept-dns=false --timeout=60s 2>&1)" \
-                    && out="$(ts serve --bg --tcp=80 tcp://127.0.0.1:8080 2>&1)"; then
+                        --accept-dns=false --timeout=60s 2>&1)"; then
                     note "joined"
                     log "away-from-home access: joined the household's Tailscale"
                 else
@@ -206,6 +206,12 @@ tailscale_loop() {
                     log "away-from-home access: couldn't join: ${out##*$'\n'}"
                 fi
                 rm -f "$dir/join.key"
+            fi
+            # Set the forward each time Tailscale (re)starts signed in: state
+            # brought over from elsewhere may carry a different one.
+            if [[ -z "$served" ]] && ts status --json 2>/dev/null | grep -q '"BackendState": *"Running"'; then
+                ts serve reset >/dev/null 2>&1
+                if ts serve --bg --tcp=80 tcp://127.0.0.1:8080 >/dev/null 2>&1; then served=1; fi
             fi
         else
             stop_daemon

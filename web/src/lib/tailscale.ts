@@ -13,12 +13,10 @@ export function tailscaleTags(setting: string): string[] {
  * policy, which lets every device reach every other. */
 export function trendTendPolicy(setting: string): string {
   const tags = tailscaleTags(setting);
-  const owners = Object.fromEntries(tags.map((t) => [t, ["autogroup:admin"]]));
-  const policy = {
-    tagOwners: owners,
-    acls: [{ action: "accept", src: tags, dst: tags.map((t) => `${t}:80`) }],
-  };
-  return JSON.stringify(policy, null, 2);
+  const j = (v: unknown) => JSON.stringify(v).replace(/,/g, ", ").replace(/":/g, '": ');
+  const owners = tags.map((t) => `    ${j(t)}: ${j(["autogroup:admin"])}`).join(",\n");
+  const rule = j({ action: "accept", src: tags, dst: tags.map((t) => `${t}:80`) });
+  return `{\n  "tagOwners": {\n${owners}\n  },\n  "acls": [\n    ${rule}\n  ]\n}`;
 }
 
 /** For an account also used for other things: just the line that defines the
