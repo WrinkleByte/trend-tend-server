@@ -283,6 +283,7 @@ const table: Record<string, string> = {
   "e.g. Synthetic": "例：合成油",
   "e.g. TA1093": "例：TA1093",
   "e.g. The Smith Family": "例：山田家",
+  "Each phone gets its own one-time key from this server, so the first time has to be at home: tap Sync Now once (the switch appears after the phone has synced with this server), then turn the switch on. From then on it syncs from anywhere. A phone that used a different Tailscale account before: turn the switch off and on again, at home.": "各スマートフォンはこのサーバーから専用の 1 回限りのキーを受け取るため、初回は自宅で行う必要があります。「今すぐ同期」を一度タップし（スマートフォンがこのサーバーと同期するとスイッチが表示されます）、スイッチをオンにします。以降はどこからでも同期できます。以前に別の Tailscale アカウントを使っていたスマートフォンは、自宅でスイッチをオフにしてから再びオンにしてください。",
   "Edit": "編集",
   "Electrical": "電気系統",
   "Email": "メールアドレス",

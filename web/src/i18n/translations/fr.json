@@ -858,5 +858,6 @@
  "This server only adds Trend & Tend’s tag to your access policy. Nothing else in it changes.": "Ce serveur ajoute seulement le tag de Trend & Tend à votre stratégie d’accès. Rien d’autre ne change.",
  "Access token": "Jeton d’accès",
  "Used once to set things up, then forgotten: it isn’t stored. You can revoke it in Keys afterwards.": "Utilisé une fois pour la configuration, puis oublié : il n’est pas enregistré. Vous pouvez le révoquer ensuite dans « Keys ».",
- "Set up": "Configurer"
+ "Set up": "Configurer",
+ "Each phone gets its own one-time key from this server, so the first time has to be at home: tap Sync Now once (the switch appears after the phone has synced with this server), then turn the switch on. From then on it syncs from anywhere. A phone that used a different Tailscale account before: turn the switch off and on again, at home.": "Chaque téléphone reçoit de ce serveur sa propre clé à usage unique, donc la première fois doit se faire à la maison : touchez « Synchroniser maintenant » une fois (l’interrupteur apparaît une fois que le téléphone s’est synchronisé avec ce serveur), puis activez l’interrupteur. Ensuite, il se synchronise de partout. Un téléphone qui utilisait un autre compte Tailscale : désactivez puis réactivez l’interrupteur, à la maison."
 }

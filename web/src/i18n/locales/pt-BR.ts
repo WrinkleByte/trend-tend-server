@@ -283,6 +283,7 @@ const table: Record<string, string> = {
   "e.g. Synthetic": "ex.: Sintético",
   "e.g. TA1093": "ex.: TA1093",
   "e.g. The Smith Family": "ex.: Família Silva",
+  "Each phone gets its own one-time key from this server, so the first time has to be at home: tap Sync Now once (the switch appears after the phone has synced with this server), then turn the switch on. From then on it syncs from anywhere. A phone that used a different Tailscale account before: turn the switch off and on again, at home.": "Cada celular recebe deste servidor sua própria chave de uso único, então a primeira vez precisa ser em casa: toque em “Sincronizar agora” uma vez (o botão aparece depois que o celular sincroniza com este servidor) e então ative o botão. A partir daí ele sincroniza de qualquer lugar. Um celular que usava outra conta do Tailscale: desative e ative o botão de novo, em casa.",
   "Edit": "Editar",
   "Electrical": "Elétrica",
   "Email": "E-mail",

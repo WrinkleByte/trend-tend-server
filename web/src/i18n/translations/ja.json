@@ -858,5 +858,6 @@
  "This server only adds Trend & Tend’s tag to your access policy. Nothing else in it changes.": "このサーバーはアクセスポリシーに Trend & Tend のタグを追加するだけです。ほかは何も変わりません。",
  "Access token": "アクセストークン",
  "Used once to set things up, then forgotten: it isn’t stored. You can revoke it in Keys afterwards.": "設定に一度だけ使い、その後は破棄されます。保存はされません。あとで「Keys」で取り消すこともできます。",
- "Set up": "設定する"
+ "Set up": "設定する",
+ "Each phone gets its own one-time key from this server, so the first time has to be at home: tap Sync Now once (the switch appears after the phone has synced with this server), then turn the switch on. From then on it syncs from anywhere. A phone that used a different Tailscale account before: turn the switch off and on again, at home.": "各スマートフォンはこのサーバーから専用の 1 回限りのキーを受け取るため、初回は自宅で行う必要があります。「今すぐ同期」を一度タップし（スマートフォンがこのサーバーと同期するとスイッチが表示されます）、スイッチをオンにします。以降はどこからでも同期できます。以前に別の Tailscale アカウントを使っていたスマートフォンは、自宅でスイッチをオフにしてから再びオンにしてください。"
 }

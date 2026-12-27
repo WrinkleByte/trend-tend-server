@@ -283,6 +283,7 @@ const table: Record<string, string> = {
   "e.g. Synthetic": "bijv. Synthetisch",
   "e.g. TA1093": "bijv. TA1093",
   "e.g. The Smith Family": "bijv. Familie de Vries",
+  "Each phone gets its own one-time key from this server, so the first time has to be at home: tap Sync Now once (the switch appears after the phone has synced with this server), then turn the switch on. From then on it syncs from anywhere. A phone that used a different Tailscale account before: turn the switch off and on again, at home.": "Elke telefoon krijgt van deze server een eigen eenmalige sleutel, dus de eerste keer moet thuis: tik één keer op ‘Nu synchroniseren’ (de schakelaar verschijnt zodra de telefoon met deze server heeft gesynchroniseerd) en zet de schakelaar dan aan. Daarna synchroniseert hij overal. Een telefoon die eerder een ander Tailscale-account gebruikte: zet de schakelaar thuis uit en weer aan.",
   "Edit": "Bewerken",
   "Electrical": "Elektra",
   "Email": "E-mail",

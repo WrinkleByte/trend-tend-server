@@ -77,6 +77,7 @@ function Connected({ status, pending, onTurnOff }: { status: TailscaleStatus; pe
           host: status.tailnet_host ?? "",
         })}
       </StatusMessage>
+      <p className="field-hint">{t("Each phone gets its own one-time key from this server, so the first time has to be at home: tap Sync Now once (the switch appears after the phone has synced with this server), then turn the switch on. From then on it syncs from anywhere. A phone that used a different Tailscale account before: turn the switch off and on again, at home.")}</p>
       <p>
         <a href={TAILSCALE_PAGES.machines} target="_blank" rel="noreferrer">
           {t("See your devices on Tailscale")}
