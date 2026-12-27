@@ -154,7 +154,7 @@ function AutomaticSteps() {
     <>
       <section className="settings-step">
         <h3>{t("2. Create an access token")}</h3>
-        <p>{t("Open Keys, click Generate access token, set it to expire after 1 day, and click Generate. Copy the token: Tailscale shows it only once.")}</p>
+        <p>{t("Open Keys. Under “API access tokens”, click Generate access token, set it to expire after 1 day, and click Generate. Copy the token, which starts with “tskey-api-”: Tailscale shows it only once. Not “Generate auth key”: an auth key can only add one device, so it can’t set this up.")}</p>
         <a className="button secondary" href={TAILSCALE_PAGES.keys} target="_blank" rel="noreferrer">
           {t("Open Keys")}
         </a>

@@ -554,7 +554,7 @@ const table: Record<string, string> = {
   "Open Access controls and paste this on a new line right after the first “{”, then click Save. If your policy already has a “tagOwners” section, add the tag inside it instead.": "「Access controls」を開き、最初の「{」の直後に新しい行を作ってこれを貼り付け、「Save」をクリックします。ポリシーにすでに「tagOwners」セクションがある場合は、その中にタグを追加してください。",
   "Open Access controls, select everything in the editor, replace it with this, and click Save. Phones can then reach this server’s sync service and nothing else.": "「Access controls」を開き、エディターの内容をすべて選択してこれに置き換え、「Save」をクリックします。これでスマートフォンはこのサーバーの同期サービスにだけアクセスできます。",
   "Open Keys": "Keys を開く",
-  "Open Keys, click Generate access token, set it to expire after 1 day, and click Generate. Copy the token: Tailscale shows it only once.": "「Keys」を開き、「Generate access token」をクリックして有効期限を 1 日にし、「Generate」をクリックします。トークンをコピーしてください。Tailscale は一度しか表示しません。",
+  "Open Keys. Under “API access tokens”, click Generate access token, set it to expire after 1 day, and click Generate. Copy the token, which starts with “tskey-api-”: Tailscale shows it only once. Not “Generate auth key”: an auth key can only add one device, so it can’t set this up.": "「Keys」を開きます。「API access tokens」で「Generate access token」をクリックし、有効期限を 1 日にして「Generate」をクリックします。「tskey-api-」で始まるトークンをコピーしてください。Tailscale は一度しか表示しません。「Generate auth key」ではありません。認証キーはデバイスを 1 台追加できるだけで、この設定には使えません。",
   "Open Trust credentials": "Trust credentials を開く",
   "Open Trust credentials, click Credential, and choose:": "「Trust credentials」を開き、「Credential」をクリックして次を選びます:",
   "Or scan this code from the mobile app’s pairing screen:": "または、モバイルアプリのペアリング画面からこのコードをスキャンしてください：",

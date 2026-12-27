@@ -851,7 +851,7 @@
  "Manual": "Handmatig",
  "Create the access policy and credential yourself, if you’d rather not give this server an access token, even briefly.": "Maak het toegangsbeleid en het toegangsgegeven zelf, als je deze server liever geen toegangstoken geeft, ook niet even.",
  "2. Create an access token": "2. Maak een toegangstoken",
- "Open Keys, click Generate access token, set it to expire after 1 day, and click Generate. Copy the token: Tailscale shows it only once.": "Open ‘Keys’, klik op ‘Generate access token’, laat het na 1 dag verlopen en klik op ‘Generate’. Kopieer het token: Tailscale toont het maar één keer.",
+ "Open Keys. Under “API access tokens”, click Generate access token, set it to expire after 1 day, and click Generate. Copy the token, which starts with “tskey-api-”: Tailscale shows it only once. Not “Generate auth key”: an auth key can only add one device, so it can’t set this up.": "Open ‘Keys’. Klik onder ‘API access tokens’ op ‘Generate access token’, laat het na 1 dag verlopen en klik op ‘Generate’. Kopieer het token, dat begint met ‘tskey-api-’: Tailscale toont het maar één keer. Niet ‘Generate auth key’: een auth key kan alleen één apparaat toevoegen en is niet genoeg voor deze instelling.",
  "Open Keys": "Keys openen",
  "3. Let this server finish": "3. Laat deze server het afmaken",
  "This server replaces your access policy so phones can reach its sync service and nothing else.": "Deze server vervangt je toegangsbeleid, zodat telefoons alleen zijn syncdienst kunnen bereiken.",

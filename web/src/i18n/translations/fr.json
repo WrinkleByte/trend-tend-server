@@ -851,7 +851,7 @@
  "Manual": "Manuel",
  "Create the access policy and credential yourself, if you’d rather not give this server an access token, even briefly.": "Créez vous-même la stratégie d’accès et l’identifiant, si vous préférez ne pas donner de jeton d’accès à ce serveur, même brièvement.",
  "2. Create an access token": "2. Créer un jeton d’accès",
- "Open Keys, click Generate access token, set it to expire after 1 day, and click Generate. Copy the token: Tailscale shows it only once.": "Ouvrez « Keys », cliquez sur « Generate access token », réglez l’expiration sur 1 jour et cliquez sur « Generate ». Copiez le jeton : Tailscale ne l’affiche qu’une fois.",
+ "Open Keys. Under “API access tokens”, click Generate access token, set it to expire after 1 day, and click Generate. Copy the token, which starts with “tskey-api-”: Tailscale shows it only once. Not “Generate auth key”: an auth key can only add one device, so it can’t set this up.": "Ouvrez « Keys ». Sous « API access tokens », cliquez sur « Generate access token », réglez l’expiration sur 1 jour et cliquez sur « Generate ». Copiez le jeton, qui commence par « tskey-api- » : Tailscale ne l’affiche qu’une fois. Pas « Generate auth key » : une clé d’authentification ne peut ajouter qu’un appareil et ne suffit pas pour cette configuration.",
  "Open Keys": "Ouvrir Keys",
  "3. Let this server finish": "3. Laisser ce serveur terminer",
  "This server replaces your access policy so phones can reach its sync service and nothing else.": "Ce serveur remplace votre stratégie d’accès pour que les téléphones n’atteignent que son service de synchronisation.",

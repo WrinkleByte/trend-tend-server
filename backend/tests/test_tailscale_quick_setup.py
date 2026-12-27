@@ -238,3 +238,11 @@ async def test_unavailable_without_the_built_in_tailscale(client, tailscale):
     admin = await _admin(client)
     r = await client.post("/api/v1/tailscale/quick-setup", headers=admin, json={"access_token": "tskey-api-good"})
     assert r.status_code == 409 and tailscale.calls == []
+
+
+@pytest.mark.parametrize("pasted", ["tskey-auth-kABC123CNTRL-xyz", "tskey-client-kABC123CNTRL-xyz"])
+async def test_a_pasted_auth_key_or_client_secret_is_recognised(client, ts_dir, tailscale, pasted):
+    admin = await _admin(client)
+    r = await client.post("/api/v1/tailscale/quick-setup", headers=admin, json={"access_token": pasted})
+    assert r.status_code == 400 and "Generate access token" in r.json()["detail"]
+    assert tailscale.calls == []

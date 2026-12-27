@@ -189,8 +189,20 @@ def _rejected(r: httpx.Response, what: str) -> SetupRejected:
     return SetupRejected(f"Tailscale refused to {what}: {reason or r.status_code}.")
 
 
+# What people paste by mistake: Tailscale's other kinds of key, which look
+# alike but can't edit the policy or create credentials.
+WRONG_KIND = {
+    "tskey-auth-": "That's an auth key, which can only add one device. Under \u201cAPI access tokens\u201d on the Keys page, use Generate access token instead; that token starts with \u201ctskey-api-\u201d.",
+    "tskey-client-": "That's a credential's secret, not an access token. Under \u201cAPI access tokens\u201d on the Keys page, use Generate access token; that token starts with \u201ctskey-api-\u201d. Or use the manual steps, which take a credential.",
+}
+
+
 async def run(access_token: str, tags: list[str], only_trend_tend: bool) -> Result:
-    auth = {"Authorization": f"Bearer {access_token.strip()}"}
+    token = access_token.strip()
+    for prefix, message in WRONG_KIND.items():
+        if token.startswith(prefix):
+            raise SetupRejected(message)
+    auth = {"Authorization": f"Bearer {token}"}
     async with _client() as client:
         r = await client.get(
             f"{API}/tailnet/-/acl",
